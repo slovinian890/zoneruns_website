@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ZoneRuns — Close the loop. Take the block.</title>
   <meta name="description" content="ZoneRuns is a running app where every loop you close claims real hexes on the map. Fortify them, put bounties on rivals, and watch your back.">
-  <meta name="theme-color" content="#0D1108">
+  <meta name="theme-color" content="#0e0e0f">
   <meta property="og:type" content="website">
   <meta property="og:title" content="ZoneRuns — Close the loop. Take the block.">
   <meta property="og:description" content="Run a loop that closes and the hexes inside become yours — until someone runs through them.">
@@ -21,6 +21,7 @@
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"></div>
 <div class="contours" id="contours" aria-hidden="true"></div>
 <div class="sky" aria-hidden="true"><i class="sky__dawn"></i><i class="sky__dusk"></i><i class="sky__night"></i><i class="sky__calm"></i></div>
 
@@ -28,7 +29,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#C9D54A"/><stop offset="1" stop-color="#E8C23C"/>
+      <stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#E8C23C"/>
     </linearGradient>
     <symbol id="logo" viewBox="0 0 32 32">
       <path fill="url(#g-brand)" fill-rule="evenodd" d="M16 2l12.12 7v14L16 30 3.88 23V9L16 2zm0 6.6L9.6 12.3v7.4l6.4 3.7 6.4-3.7v-7.4L16 8.6z"/>
@@ -512,7 +513,7 @@
       <div class="roster-wrap">
         <div class="roster" id="roster" role="group" aria-label="Choose a hero"></div>
         <ul class="prices" aria-label="Unlock price by rarity">
-          <li><i style="--c:#9BA28A"></i>Common <b>30</b></li>
+          <li><i style="--c:#9fa0a6"></i>Common <b>30</b></li>
           <li><i style="--c:#5B9FE8"></i>Rare <b>75</b></li>
           <li><i style="--c:#B35BE8"></i>Epic <b>150</b></li>
           <li><i style="--c:#E8C23C"></i>Legendary <b>300</b></li>

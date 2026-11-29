@@ -267,10 +267,10 @@
   const drawBasemap = (svg, W, H, seed) => {
     const rnd = rng(seed);
     const g = svgEl('g', { class: 'basemap' }, svg);
-    svgEl('rect', { width: W, height: H, fill: '#10140B' }, g);
+    svgEl('rect', { width: W, height: H, fill: '#0c0c0d' }, g);
 
     // soft parks
-    const parks = svgEl('g', { fill: '#152010' }, g);
+    const parks = svgEl('g', { fill: '#17171a' }, g);
     for (let i = 0; i < 4; i++) {
       const cx = rnd() * W, cy = rnd() * H, rx = 50 + rnd() * 80, ry = 36 + rnd() * 64;
       let d = '';
@@ -278,11 +278,11 @@
         const th = (a / 12) * Math.PI * 2, k = 0.82 + rnd() * 0.36;
         d += `${a ? 'L' : 'M'}${(cx + Math.cos(th) * rx * k).toFixed(1)} ${(cy + Math.sin(th) * ry * k).toFixed(1)}`;
       }
-      svgEl('path', { d: d + 'Z', 'stroke-linejoin': 'round', stroke: '#152010', 'stroke-width': 18 }, parks);
+      svgEl('path', { d: d + 'Z', 'stroke-linejoin': 'round', stroke: '#17171a', 'stroke-width': 18 }, parks);
     }
 
     // contours under everything else
-    drawContours(g, W, H, { seed, cell: 12, levels: 16, color: 'rgba(139,194,74,0.075)', indexColor: 'rgba(139,194,74,0.16)', labelColor: 'rgba(200,214,150,0.4)', knock: '#10140B' });
+    drawContours(g, W, H, { seed, cell: 12, levels: 16, color: 'rgba(170, 170, 175,0.075)', indexColor: 'rgba(170, 170, 175,0.16)', labelColor: 'rgba(215, 215, 218,0.4)', knock: '#0c0c0d' });
 
     // streets: two crossing families, broken into irregular segments
     const streets = svgEl('g', { fill: 'none', 'stroke-linecap': 'round' }, g);
@@ -296,7 +296,7 @@
           const len = 90 + rnd() * 320;
           svgEl('line', {
             x1: x, y1: H / 2 + off, x2: x + len, y2: H / 2 + off,
-            stroke: major ? '#27321B' : '#1A2313', 'stroke-width': major ? 3.6 : 1.7,
+            stroke: major ? '#2b2b2f' : '#1c1c20', 'stroke-width': major ? 3.6 : 1.7,
           }, grp);
           x += len + 4 + rnd() * 26;
         }
@@ -534,7 +534,7 @@
     // share-card preview
     if (cardSvg) {
       const cs = 0.4, cscene = makeScene(cardSvg, { W: 320, H: 150, s: cs, tx: 160 - 405 * cs, ty: 75 - 440 * cs, basemap: false, labels: false });
-      const bg = svgEl('rect', { width: 320, height: 150, fill: '#10140B' });
+      const bg = svgEl('rect', { width: 320, height: 150, fill: '#0c0c0d' });
       cardSvg.insertBefore(bg, cardSvg.firstChild);
       cscene.claim.claimed.forEach((k) => { const c = cscene.cells.get(k); if (c) setOwner(cscene, c, 'mine', 2); });
       const path = svgEl('path', { class: 'route', d: cscene.curve.d, style: 'stroke-width:2' }, cardSvg);
@@ -653,7 +653,7 @@
     {
       const m100 = 100 / (HEX_RADIUS_M / R);                       // 100 m in SVG units
       const g = svgEl('g', { class: 'scale-svg', transform: `translate(${W - 26 - m100 * 2}, ${H - 36})`, 'pointer-events': 'none' }, svg);
-      svgEl('rect', { x: 0, y: 0, width: m100, height: 4, fill: '#ECEAD6', 'stroke-width': 1 }, g);
+      svgEl('rect', { x: 0, y: 0, width: m100, height: 4, fill: '#ececec', 'stroke-width': 1 }, g);
       svgEl('rect', { x: m100, y: 0, width: m100, height: 4, fill: 'none', 'stroke-width': 1 }, g);
       [[0, '0'], [m100, '100'], [m100 * 2, '200 m']].forEach(([x, s]) => { svgEl('text', { x, y: 18 }, g).textContent = s; });
     }
@@ -867,7 +867,7 @@
     const roster = $('#roster');
     if (!roster) return;
     const RARITY = {
-      common: { label: 'Common', color: '#9BA28A', cost: 30 },
+      common: { label: 'Common', color: '#9fa0a6', cost: 30 },
       rare: { label: 'Rare', color: '#5B9FE8', cost: 75 },
       epic: { label: 'Epic', color: '#B35BE8', cost: 150 },
       legendary: { label: 'Legendary', color: '#E8C23C', cost: 300 },
@@ -1132,7 +1132,7 @@
     if (!host) return null;
     const W = 1440, H = 1100;
     const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid slice' }, host);
-    drawContours(svg, W, H, { seed: 77, cell: 16, levels: 24, color: 'rgba(236,234,214,0.04)', indexColor: 'rgba(236,234,214,0.085)', labelColor: 'rgba(236,234,214,0.34)', knock: '#0A0D07', width: 0.9, indexWidth: 1.1, knockWidth: 3 });
+    drawContours(svg, W, H, { seed: 77, cell: 16, levels: 24, color: 'rgba(234, 234, 236,0.04)', indexColor: 'rgba(234, 234, 236,0.085)', labelColor: 'rgba(234, 234, 236,0.34)', knock: '#0a0a0a', width: 0.9, indexWidth: 1.1, knockWidth: 3 });
     const world = makeWorld(svg, W, H);
     if (!reduceMotion) {
       let ticking = false;

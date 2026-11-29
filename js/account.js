@@ -382,7 +382,7 @@
     ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r);
     ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   };
-  const HEAT_COLORS = ['rgba(255,255,255,0.06)', 'rgba(201,213,74,0.2)', 'rgba(201,213,74,0.42)', 'rgba(201,213,74,0.7)', '#C9D54A'];
+  const HEAT_COLORS = ['rgba(255,255,255,0.06)', 'rgba(20, 184, 166,0.2)', 'rgba(20, 184, 166,0.42)', 'rgba(20, 184, 166,0.7)', '#14b8a6'];
 
   const buildActivityCard = (d, profile) => {
     const dayMap = new Map();
@@ -473,12 +473,12 @@
       const W = 1080, H = 1080;
       const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#10140B'; ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = 'rgba(236,234,214,0.14)'; ctx.lineWidth = 2; ctx.strokeRect(20, 20, W - 40, H - 40);
-      ctx.fillStyle = '#C9D54A'; ctx.font = '700 34px Arial, sans-serif'; ctx.fillText('ZoneRuns', 64, 108);
-      ctx.fillStyle = 'rgba(236,234,214,0.6)'; ctx.font = '500 22px monospace';
+      ctx.fillStyle = '#0c0c0d'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(234, 234, 236,0.14)'; ctx.lineWidth = 2; ctx.strokeRect(20, 20, W - 40, H - 40);
+      ctx.fillStyle = '#14b8a6'; ctx.font = '700 34px Arial, sans-serif'; ctx.fillText('ZoneRuns', 64, 108);
+      ctx.fillStyle = 'rgba(234, 234, 236,0.6)'; ctx.font = '500 22px monospace';
       ctx.fillText(heatViewMode === 'year' ? `${today.getFullYear()} recap` : today.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), 64, 142);
-      ctx.fillStyle = '#ECEAD6'; ctx.font = '700 42px Arial, sans-serif';
+      ctx.fillStyle = '#ececec'; ctx.font = '700 42px Arial, sans-serif';
       ctx.fillText(`@${profile.username || profile.display_name || 'runner'}`, 64, 200);
 
       const statsY = 300, colW = (W - 128) / 3;
@@ -486,8 +486,8 @@
         .forEach(([val, lab], i) => {
           const x = 64 + colW * i + colW / 2;
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#ECEAD6'; ctx.font = '700 54px Arial, sans-serif'; ctx.fillText(val, x, statsY);
-          ctx.fillStyle = 'rgba(236,234,214,0.45)'; ctx.font = '600 16px monospace'; ctx.fillText(lab, x, statsY + 32);
+          ctx.fillStyle = '#ececec'; ctx.font = '700 54px Arial, sans-serif'; ctx.fillText(val, x, statsY);
+          ctx.fillStyle = 'rgba(234, 234, 236,0.45)'; ctx.font = '600 16px monospace'; ctx.fillText(lab, x, statsY + 32);
         });
       ctx.textAlign = 'left';
 
@@ -509,12 +509,12 @@
           const idx = i + pad, col = idx % 7, row = Math.floor(idx / 7), lv = lvOf((dayMap.get(dayKey(dd)) || { km: 0 }).km, maxKm);
           ctx.fillStyle = HEAT_COLORS[lv];
           roundRectPath(ctx, gridX + col * (cell + gap), gridY + row * (cell + gap), cell, cell, 8); ctx.fill();
-          ctx.fillStyle = lv >= 3 ? '#12160A' : 'rgba(236,234,214,0.6)'; ctx.font = '600 16px monospace'; ctx.textAlign = 'center';
+          ctx.fillStyle = lv >= 3 ? '#062420' : 'rgba(234, 234, 236,0.6)'; ctx.font = '600 16px monospace'; ctx.textAlign = 'center';
           ctx.fillText(String(dd.getDate()), gridX + col * (cell + gap) + cell / 2, gridY + row * (cell + gap) + cell / 2 + 6);
           ctx.textAlign = 'left';
         });
       }
-      ctx.fillStyle = 'rgba(236,234,214,0.4)'; ctx.font = '500 20px monospace';
+      ctx.fillStyle = 'rgba(234, 234, 236,0.4)'; ctx.font = '500 20px monospace';
       ctx.fillText(location.host || 'zoneruns.app', 64, H - 56);
       return canvas;
     };
@@ -597,7 +597,7 @@
     const active = heroes.find((x) => x.id === profile.active_hero_id && ownedMap.has(x.id))
       || [...heroes].filter((x) => ownedMap.has(x.id)).sort((a, b) => ownedMap.get(b.id) - ownedMap.get(a.id))[0];
     const sprite = (slug, tier) => (/^[a-z-]+$/.test(slug) ? `assets/heroes/${slug}/tier-${pad2(Math.min(15, Math.max(1, tier)))}.png` : '');
-    const RARITY = { common: '#9BA28A', rare: '#5B9FE8', epic: '#B35BE8', legendary: '#E8C23C' };
+    const RARITY = { common: '#9fa0a6', rare: '#5B9FE8', epic: '#B35BE8', legendary: '#E8C23C' };
     const heroCard = card('Your hero', `${ownedMap.size} of ${heroes.length || 25} collected`,
       active
         ? h('div', { class: 'acct__hero', style: `--rc:${RARITY[active.rarity] || '#E8C23C'}` },
@@ -610,7 +610,7 @@
         : empty('No hero yet — open the app once and you’ll receive your starter hero.'),
       heroes.length ? h('div', { class: 'acct__roster' }, heroes.map((x) => {
         const t = ownedMap.get(x.id);
-        return h('span', { class: `acct__chip${t ? '' : ' is-locked'}${active && x.id === active.id ? ' is-active' : ''}`, title: t ? `${x.name} · form ${t}` : `${x.name} · ${x.unlock_cost} coins to unlock`, style: `--rc:${RARITY[x.rarity] || '#9BA28A'}` },
+        return h('span', { class: `acct__chip${t ? '' : ' is-locked'}${active && x.id === active.id ? ' is-active' : ''}`, title: t ? `${x.name} · form ${t}` : `${x.name} · ${x.unlock_cost} coins to unlock`, style: `--rc:${RARITY[x.rarity] || '#9fa0a6'}` },
           h('img', { src: sprite(x.slug, t || 15), alt: '', width: 80, height: 80, loading: 'lazy', decoding: 'async' }));
       })) : null);
 
@@ -921,20 +921,20 @@
     ['hexes', 'route', 'you', 'sel'].forEach((id) => map.addSource(id, { type: 'geojson', data: EMPTY }));
     const L = (o) => map.addLayer(o);
     // everyone else first …
-    L({ id: 'hx-n', type: 'line', source: 'hexes', filter: kindIs('n'), paint: { 'line-color': 'rgba(236,234,214,0.2)', 'line-width': 1 } });
+    L({ id: 'hx-n', type: 'line', source: 'hexes', filter: kindIs('n'), paint: { 'line-color': 'rgba(234, 234, 236,0.2)', 'line-width': 1 } });
     L({ id: 'hx-o-fill', type: 'fill', source: 'hexes', filter: kindIs('o'), paint: { 'fill-color': ['get', 'col'], 'fill-opacity': ['+', 0.1, ['*', 0.3, lvFrac]] } });
     L({ id: 'hx-o-line', type: 'line', source: 'hexes', filter: kindIs('o'), paint: { 'line-color': ['get', 'col'], 'line-width': 1.1, 'line-opacity': 0.6 } });
     L({ id: 'hx-c-fill', type: 'fill', source: 'hexes', filter: kindIs('c'), paint: { 'fill-color': '#E8C23C', 'fill-opacity': ['+', 0.12, ['*', 0.3, lvFrac]] } });
     L({ id: 'hx-c-line', type: 'line', source: 'hexes', filter: kindIs('c'), paint: { 'line-color': '#E8C23C', 'line-width': 1.3, 'line-dasharray': [5, 3], 'line-opacity': 0.8 } });
     // … then yours on top: a glow, a bright fill and a near-white outline, so they can't be missed
-    L({ id: 'hx-m-halo', type: 'line', source: 'hexes', filter: kindIs('m'), layout: { 'line-join': 'round' }, paint: { 'line-color': '#C9D54A', 'line-width': 9, 'line-opacity': 0.3, 'line-blur': 3 } });
-    L({ id: 'hx-m-fill', type: 'fill', source: 'hexes', filter: kindIs('m'), paint: { 'fill-color': '#D9EE4C', 'fill-opacity': ['+', 0.5, ['*', 0.45, lvFrac]] } });
-    L({ id: 'hx-m-line', type: 'line', source: 'hexes', filter: kindIs('m'), layout: { 'line-join': 'round' }, paint: { 'line-color': '#F6FFB0', 'line-width': 2.4 } });
-    L({ id: 'route-line', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#C9D54A', 'line-width': 3 } });
-    L({ id: 'route-start', type: 'circle', source: 'route', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#0E120A', 'circle-stroke-color': '#C9D54A', 'circle-stroke-width': 2.5 } });
-    L({ id: 'you-acc', type: 'fill', source: 'you', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#C9D54A', 'fill-opacity': 0.1 } });
-    L({ id: 'you-halo', type: 'circle', source: 'you', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 17, 'circle-color': '#C9D54A', 'circle-opacity': 0.28 } });
-    L({ id: 'you-dot', type: 'circle', source: 'you', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 7, 'circle-color': '#C9D54A', 'circle-stroke-color': '#0A0D07', 'circle-stroke-width': 2.5 } });
+    L({ id: 'hx-m-halo', type: 'line', source: 'hexes', filter: kindIs('m'), layout: { 'line-join': 'round' }, paint: { 'line-color': '#14b8a6', 'line-width': 9, 'line-opacity': 0.3, 'line-blur': 3 } });
+    L({ id: 'hx-m-fill', type: 'fill', source: 'hexes', filter: kindIs('m'), paint: { 'fill-color': '#5eead4', 'fill-opacity': ['+', 0.5, ['*', 0.45, lvFrac]] } });
+    L({ id: 'hx-m-line', type: 'line', source: 'hexes', filter: kindIs('m'), layout: { 'line-join': 'round' }, paint: { 'line-color': '#cffff4', 'line-width': 2.4 } });
+    L({ id: 'route-line', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#14b8a6', 'line-width': 3 } });
+    L({ id: 'route-start', type: 'circle', source: 'route', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#0e0e0f', 'circle-stroke-color': '#14b8a6', 'circle-stroke-width': 2.5 } });
+    L({ id: 'you-acc', type: 'fill', source: 'you', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#14b8a6', 'fill-opacity': 0.1 } });
+    L({ id: 'you-halo', type: 'circle', source: 'you', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 17, 'circle-color': '#14b8a6', 'circle-opacity': 0.28 } });
+    L({ id: 'you-dot', type: 'circle', source: 'you', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 7, 'circle-color': '#14b8a6', 'circle-stroke-color': '#0a0a0a', 'circle-stroke-width': 2.5 } });
     // defense level: every captured hex (mine, clan or rival), nudged up when a bounty tag sits below it
     L({ id: 'hx-level', type: 'symbol', source: 'hexes', minzoom: LABEL_Z, filter: ['!=', ['get', 'k'], 'n'],
       layout: {
@@ -944,7 +944,7 @@
       paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(0,0,0,0.85)', 'text-halo-width': 1.6 } });
     L({ id: 'hx-bounty', type: 'symbol', source: 'hexes', filter: ['>', ['get', 'b'], 0],
       layout: { 'text-field': ['concat', '◎ ', ['to-string', ['get', 'b']]], 'text-font': ['Noto Sans Bold'], 'text-size': 11.5, 'text-allow-overlap': true, 'text-offset': ['literal', [0, 0.85]] },
-      paint: { 'text-color': '#12160A', 'text-halo-color': '#E8C23C', 'text-halo-width': 4 } });
+      paint: { 'text-color': '#062420', 'text-halo-color': '#E8C23C', 'text-halo-width': 4 } });
     // selection outline — the hex a tap just picked
     L({ id: 'sel-line', type: 'line', source: 'sel', layout: { 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 3, 'line-dasharray': [2, 1.4], 'line-opacity': 0.95 } });
   };
