@@ -592,27 +592,90 @@
       h('i', { style: `--w:${Math.min(100, (weekKm / goal) * 100).toFixed(1)}%` })) : null;
     const wk = (d.weekly || []).find((r) => r.user_id === profile.id);
 
-    /* hero + collection */
+    /* hero + collection: tap any hero in the roster to preview it here — an owned one can be evolved to its
+       next form, a locked one can be unlocked — both spend coins through RPCs on the app's own tables.
+       HERO_RPC's names follow this file's existing verb_noun convention (fortify_hex, place_bounty) but
+       aren't confirmed against the real schema; if a call comes back "function ... does not exist", that's
+       the name to fix here. */
+    const HERO_RPC = { unlock: 'unlock_hero', upgrade: 'upgrade_hero' };
     const heroes = d.heroes || [], ownedMap = new Map((d.owned || []).map((o) => [o.hero_id, num(o.tier) || 1]));
-    const active = heroes.find((x) => x.id === profile.active_hero_id && ownedMap.has(x.id))
-      || [...heroes].filter((x) => ownedMap.has(x.id)).sort((a, b) => ownedMap.get(b.id) - ownedMap.get(a.id))[0];
     const sprite = (slug, tier) => (/^[a-z-]+$/.test(slug) ? `assets/heroes/${slug}/tier-${pad2(Math.min(15, Math.max(1, tier)))}.png` : '');
     const RARITY = { common: '#9fa0a6', rare: '#5B9FE8', epic: '#B35BE8', legendary: '#E8C23C' };
-    const heroCard = card('Your hero', `${ownedMap.size} of ${heroes.length || 25} collected`,
-      active
-        ? h('div', { class: 'acct__hero', style: `--rc:${RARITY[active.rarity] || '#E8C23C'}` },
-            h('div', { class: 'acct__hero-art' }, h('img', { src: sprite(active.slug, ownedMap.get(active.id)), alt: `${active.name}, form ${ownedMap.get(active.id)} of 15`, width: 320, height: 320 })),
-            h('div', { class: 'acct__hero-meta' },
-              h('span', { class: 'rarity', text: active.rarity }),
-              h('h3', { text: active.name }),
-              h('p', { class: 'stage__unlock', text: `Form ${pad2(ownedMap.get(active.id))} / 15` }),
-              ownedMap.get(active.id) < 15 ? h('p', { class: 'stage__cost', text: `Next form · ${10 + ownedMap.get(active.id) * 2} coins` }) : h('p', { class: 'stage__cost', text: 'Fully evolved' })))
-        : empty('No hero yet — open the app once and you’ll receive your starter hero.'),
-      heroes.length ? h('div', { class: 'acct__roster' }, heroes.map((x) => {
-        const t = ownedMap.get(x.id);
-        return h('span', { class: `acct__chip${t ? '' : ' is-locked'}${active && x.id === active.id ? ' is-active' : ''}`, title: t ? `${x.name} · form ${t}` : `${x.name} · ${x.unlock_cost} coins to unlock`, style: `--rc:${RARITY[x.rarity] || '#9fa0a6'}` },
-          h('img', { src: sprite(x.slug, t || 15), alt: '', width: 80, height: 80, loading: 'lazy', decoding: 'async' }));
-      })) : null);
+    const upgradeCost = (tier) => 10 + tier * 2;   // mirrors the app's own evolve cost — same kind of guess FORTIFY_COST makes for hexes
+
+    let heroBusy = false;
+    let viewedHeroId = (profile.active_hero_id && ownedMap.has(profile.active_hero_id)) ? profile.active_hero_id
+      : ([...heroes].filter((x) => ownedMap.has(x.id)).sort((a, b) => ownedMap.get(b.id) - ownedMap.get(a.id))[0] || {}).id || null;
+
+    const heroImg = h('img', { width: 320, height: 320, alt: '' });
+    const heroRarity = h('span', { class: 'rarity' });
+    const heroName = h('h3', {});
+    const heroStage = h('p', { class: 'stage__unlock' });
+    const heroCostLine = h('p', { class: 'stage__cost' });
+    const heroMsg = h('p', { class: 'acct__hp-msg', hidden: true });
+    const heroBtn = h('button', { type: 'button', class: 'btn btn--primary btn--sm acct__hp-btn' });
+    const heroWrap = h('div', { class: 'acct__hero' },
+      h('div', { class: 'acct__hero-art' }, heroImg),
+      h('div', { class: 'acct__hero-meta' }, heroRarity, heroName, heroStage, heroCostLine, heroMsg, heroBtn));
+    const heroEmpty = empty('No hero yet — open the app once and you’ll receive your starter hero.');
+    const roster = h('div', { class: 'acct__roster' });
+    const heroCard = card('Your hero', `${ownedMap.size} of ${heroes.length || 25} collected`, heroWrap, heroEmpty, heroes.length ? roster : null);
+
+    const paintHeroes = () => {
+      const x = heroes.find((hh) => hh.id === viewedHeroId);
+      heroMsg.hidden = true; heroMsg.textContent = '';
+      heroWrap.hidden = !x; heroEmpty.hidden = !!x;
+      if (x) {
+        const owned = ownedMap.has(x.id), tier = owned ? ownedMap.get(x.id) : 15;
+        heroWrap.style.setProperty('--rc', RARITY[x.rarity] || '#9fa0a6');
+        heroImg.src = sprite(x.slug, tier);
+        heroImg.alt = owned ? `${x.name}, form ${tier} of 15` : `${x.name}, locked`;
+        heroRarity.textContent = x.rarity;
+        heroName.textContent = x.name;
+        heroStage.textContent = owned ? `Form ${pad2(tier)} / 15` : 'Locked';
+        if (owned && tier < 15) {
+          const cost = upgradeCost(tier);
+          heroCostLine.textContent = `Next form · ${cost} coins`;
+          heroBtn.hidden = false; heroBtn.textContent = `Evolve · ${cost} coins`;
+          heroBtn.dataset.action = 'upgrade'; heroBtn.disabled = heroBusy || coins < cost;
+        } else if (owned) {
+          heroCostLine.textContent = 'Fully evolved'; heroBtn.hidden = true;
+        } else {
+          const cost = num(x.unlock_cost);
+          heroCostLine.textContent = `${nf.format(cost)} coins to unlock`;
+          heroBtn.hidden = false; heroBtn.textContent = `Unlock · ${nf.format(cost)} coins`;
+          heroBtn.dataset.action = 'unlock'; heroBtn.disabled = heroBusy || coins < cost;
+        }
+      }
+      roster.replaceChildren(...heroes.map((hh) => {
+        const t = ownedMap.get(hh.id);
+        const chip = h('button', {
+          type: 'button',
+          class: `acct__chip${t ? '' : ' is-locked'}${hh.id === viewedHeroId ? ' is-viewed' : ''}${hh.id === profile.active_hero_id ? ' is-active' : ''}`,
+          title: t ? `${hh.name} · form ${t}` : `${hh.name} · ${nf.format(num(hh.unlock_cost))} coins to unlock`,
+          style: `--rc:${RARITY[hh.rarity] || '#9fa0a6'}`, 'aria-pressed': String(hh.id === viewedHeroId),
+        }, h('img', { src: sprite(hh.slug, t || 15), alt: '', width: 80, height: 80, loading: 'lazy', decoding: 'async' }));
+        chip.addEventListener('click', () => { viewedHeroId = hh.id; paintHeroes(); });
+        return chip;
+      }));
+    };
+    heroBtn.addEventListener('click', async () => {
+      const x = heroes.find((hh) => hh.id === viewedHeroId);
+      if (!x || heroBusy) return;
+      const action = heroBtn.dataset.action;
+      const owned = ownedMap.has(x.id), tier = ownedMap.get(x.id) || 0;
+      const cost = action === 'upgrade' ? upgradeCost(tier) : num(x.unlock_cost);
+      if (coins < cost || (action === 'upgrade' && (!owned || tier >= 15)) || (action === 'unlock' && owned)) return;
+      heroBusy = true; paintHeroes();
+      try {
+        const { error } = await client.rpc(action === 'upgrade' ? HERO_RPC.upgrade : HERO_RPC.unlock, { p_hero_id: x.id });
+        if (error) throw error;
+        ownedMap.set(x.id, action === 'upgrade' ? tier + 1 : 1);
+        await refreshCoins();
+      } catch (err) { heroMsg.hidden = false; heroMsg.textContent = friendly(err); }
+      finally { heroBusy = false; paintHeroes(); }
+    });
+    paintHeroes();
 
     /* recent runs, badges, coin ledger */
     const runsCard = card('Recent runs', d.runs && d.runs.length ? `Last ${d.runs.length}` : '',
