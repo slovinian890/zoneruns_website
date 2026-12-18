@@ -320,23 +320,42 @@ section[id] { scroll-margin-top: 76px; }
 .hero__inner::after {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
   inset: auto auto -25% -25%; width: 70%; aspect-ratio: 1;
-  background: radial-gradient(closest-side, rgba(31, 77, 46, 0.4), transparent 70%);
+  background: radial-gradient(closest-side, rgba(20, 90, 85, 0.38), transparent 70%);
 }
 
 /* Hero terrain: the LIDAR-scan hillside, full-bleed edge-to-edge and slow-drifting behind the cover sheet */
-.hero__terrain { position: absolute; z-index: -2; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
+.hero__terrain {
+  position: absolute; z-index: -2; top: 0; bottom: 0; left: 50%; width: 100vw;
+  transform: translateX(-50%); overflow: hidden; pointer-events: none;
+  /* dissolve into the page's own fixed contour backdrop (#contours) instead of
+     painting an opaque cover over it — keeps the seam from reading as a hard edge */
+  mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 97%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 97%);
+}
 .hero__terrain-img {
   position: absolute; inset: -8%; display: block;
-  background: url("../assets/hero-terrain.jpg") center 62% / cover no-repeat;
-  filter: saturate(1.15) brightness(0.74) contrast(1.05);
+  background: url("../assets/hero-terrain.jpg") center 76% / cover no-repeat;
+  filter: grayscale(0.3) saturate(0.5) hue-rotate(60deg) brightness(0.56) contrast(1.1);
   animation: terrainDrift 48s var(--ease-out) infinite alternate;
   will-change: transform;
 }
 .hero__terrain-scan {
   position: absolute; inset: -30% -10%; display: block;
-  background: linear-gradient(180deg, transparent 0%, rgba(232, 194, 60, 0.22) 46%, rgba(232, 194, 60, 0.05) 54%, transparent 100%);
+  background: linear-gradient(180deg, transparent 0%, rgba(45, 212, 191, 0.14) 46%, rgba(45, 212, 191, 0.03) 54%, transparent 100%);
   mix-blend-mode: screen;
   animation: terrainScan 9s linear infinite;
+}
+.hero__terrain-fade {
+  position: absolute; inset: 0; display: block; pointer-events: none;
+  background: linear-gradient(180deg,
+    var(--bg) 0%,
+    transparent 36%,
+    transparent 50%,
+    color-mix(in srgb, var(--bg) 25%, transparent) 64%,
+    color-mix(in srgb, var(--bg) 55%, transparent) 78%,
+    color-mix(in srgb, var(--bg) 80%, transparent) 90%,
+    var(--bg) 100%
+  );
 }
 @keyframes terrainDrift {
   0%   { transform: scale(1.08) translate3d(-1.5%, -1%, 0); }
@@ -439,7 +458,7 @@ section[id] { scroll-margin-top: 76px; }
 .start-label { font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.14em; fill: var(--muted); }
 
 /* ───────── Table of constants ───────── */
-.spec { border-block: 1px solid var(--hair); }
+.spec { border-bottom: 1px solid var(--hair); }
 .spec__cap { max-width: var(--max); margin: 0 auto; padding: 20px var(--pad) 0; display: flex; justify-content: space-between; gap: 16px; font-size: 10.5px; color: var(--faint-2); }
 .spec__cap b { color: var(--text); font-weight: 500; margin-right: 10px; }
 .spec__grid { max-width: var(--max); margin-inline: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
