@@ -791,7 +791,12 @@
         const my = ++hexToken, b = map.getBounds();
         let rows;
         try { rows = await fetchHexes(client, { south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() }); }
-        catch (e) { if (my === hexToken && map === activeMap) setNote('Couldn’t load the hexes for this area. Pan the map or press Refresh to try again.'); return; }
+        catch (e) {
+          if (my === hexToken && map === activeMap) {
+            setNote(e && e.tooLarge ? 'That’s a lot of ground — zoom in a little to load hexes here.' : 'Couldn’t load the hexes for this area. Pan the map or press Refresh to try again.');
+          }
+          return;
+        }
         if (my !== hexToken || map !== activeMap) return;
         setNote('');
         const { fc, mine } = hexCollection(rows, d.profile || {});
@@ -893,11 +898,12 @@
 
   /* ───────────── Real map: MapLibre + OpenFreeMap — the same stack and style as the app ─────────────
      The app runs Leaflet (256 px tiles) at zoom 16 on top of maplibre-gl 4.7.1 (512 px tiles); that is MapLibre
-     zoom 15, so hexes here are exactly the app's size on screen. As in the app, hexes are loaded for whatever
-     is in view, defense numbers appear at the closest zoom, and bounties show as amber tags. */
+     zoom 15, so hexes here are exactly the app's size on screen at APP_ZOOM. Unlike the app (which only ever
+     shows a phone-sized box of hexes), the web map lets you pull back well past that — MIN_Z below is how far —
+     and every hex in view still loads: see fetchHexBox's note for how that stays true at wide zoom-outs too. */
   const ML = { js: 'assets/vendor/maplibre-gl-csp-4.7.1.js', css: 'assets/vendor/maplibre-gl-4.7.1.css', worker: 'assets/vendor/maplibre-gl-csp-worker-4.7.1.js' };
   const MAP_STYLE = 'https://tiles.openfreemap.org/styles/dark';
-  const APP_ZOOM = 15, MIN_Z = 14, MAX_Z = 17, LABEL_Z = 17;
+  const APP_ZOOM = 15, MIN_Z = 11, MAX_Z = 17, LABEL_Z = 17;
   const BOUNTY_STEP = 50;   // coins per tap — mirrors the Compete demo board
   const MAX_LEVEL = 10;
   const FORTIFY_COST = { 3: 15, 4: 30, 5: 60, 6: 120, 7: 240, 8: 480, 9: 960, 10: 1920 };   // mirrors the Compete demo board
@@ -952,31 +958,59 @@
   /* Supabase's API returns at most 1000 rows per request, and get_hexes_in_bounds returns one row per hex in
      the box (unordered), so a big view gets silently cut off at a straight edge. The app never hits this because
      a phone screen holds a few hundred hexes. Here: ask for strips that stay well under the cap, and if a
-     response still comes back full, split that box in half and ask again. Hexes are merged by (col,row). */
-  const HEX_S = 43.2, HEX_CAP = 1000, HEX_BUDGET = 600;
+     response still comes back full, split that box in half and ask again. Hexes are merged by (col,row).
+     Pulling back to MIN_Z can ask for a LOT of strips at once (a wide screen zoomed all the way out), so those
+     requests run through a small concurrency pool with retries instead of all firing in one Promise.all — that
+     keeps a transient failure or a burst rate-limit from quietly leaving a patch of the view empty. A view whose
+     estimated hex count is absurd (a huge monitor, zoomed out, near the equator) is rejected up front rather than
+     attempted — see HEX_VIEW_LIMIT — so the player gets a clear "zoom in" note instead of a map that hangs. */
+  const HEX_S = 43.2, HEX_CAP = 1000, HEX_BUDGET = 600, HEX_MAX_DEPTH = 9, HEX_POOL = 8, HEX_VIEW_LIMIT = 150000;
   const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 6378137;
   const boxSize = (b) => [((b.east - b.west) * Math.PI / 180) * 6378137, mercY(b.north) - mercY(b.south)];
   const estCells = (b) => { const [w, h] = boxSize(b); return (w / (1.5 * HEX_S)) * (h / (HEX_S * Math.sqrt(3))); };
+
+  /** Run async task factories with at most `limit` in flight — avoids firing hundreds of requests at once. */
+  const runPool = async (tasks, limit) => {
+    const results = new Array(tasks.length);
+    let next = 0;
+    const workers = Array.from({ length: Math.min(limit, tasks.length) }, async () => {
+      while (next < tasks.length) { const i = next++; results[i] = await tasks[i](); }
+    });
+    await Promise.all(workers);
+    return results;
+  };
+  const rpcHexesInBounds = async (client, b, attempts = 3) => {
+    for (let i = 0; ; i++) {
+      try {
+        const { data, error } = await client.rpc('get_hexes_in_bounds', { min_lat: b.south, min_lng: b.west, max_lat: b.north, max_lng: b.east });
+        if (error) throw error;
+        return Array.isArray(data) ? data : [];
+      } catch (e) {
+        if (i >= attempts - 1) throw e;
+        await new Promise((r) => setTimeout(r, 250 * (i + 1)));   // transient network/rate-limit hiccup — back off and retry
+      }
+    }
+  };
   const fetchHexBox = async (client, b, depth = 0) => {
     const strips = Math.max(1, Math.ceil(estCells(b) / HEX_BUDGET));
-    if (strips > 1 && depth < 6) {
+    if (strips > 1 && depth < HEX_MAX_DEPTH) {
       const step = (b.east - b.west) / strips;
-      return (await Promise.all(Array.from({ length: strips }, (_, i) =>
-        fetchHexBox(client, { south: b.south, north: b.north, west: b.west + step * i, east: b.west + step * (i + 1) }, depth + 1)))).flat();
+      const tasks = Array.from({ length: strips }, (_, i) => () =>
+        fetchHexBox(client, { south: b.south, north: b.north, west: b.west + step * i, east: b.west + step * (i + 1) }, depth + 1));
+      return (await runPool(tasks, HEX_POOL)).flat();
     }
-    const { data, error } = await client.rpc('get_hexes_in_bounds', { min_lat: b.south, min_lng: b.west, max_lat: b.north, max_lng: b.east });
-    if (error) throw error;
-    const rows = Array.isArray(data) ? data : [];
-    if (rows.length >= HEX_CAP && depth < 6) {                      // full response = truncated: split the longer side
+    const rows = await rpcHexesInBounds(client, b);
+    if (rows.length >= HEX_CAP && depth < HEX_MAX_DEPTH) {          // full response = truncated: split the longer side
       const [w, h] = boxSize(b);
       const halves = w >= h
         ? [{ ...b, east: (b.west + b.east) / 2 }, { ...b, west: (b.west + b.east) / 2 }]
         : [{ ...b, north: (b.south + b.north) / 2 }, { ...b, south: (b.south + b.north) / 2 }];
-      return (await Promise.all(halves.map((x) => fetchHexBox(client, x, depth + 1)))).flat();
+      return (await runPool(halves.map((x) => () => fetchHexBox(client, x, depth + 1)), HEX_POOL)).flat();
     }
     return rows;
   };
   const fetchHexes = async (client, b) => {
+    if (estCells(b) > HEX_VIEW_LIMIT) { const e = new Error('view too large'); e.tooLarge = true; throw e; }
     const seen = new Map();
     (await fetchHexBox(client, b)).forEach((r) => seen.set(`${r.hex_col}:${r.hex_row}`, r));
     return [...seen.values()];
