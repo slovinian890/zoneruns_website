@@ -57,6 +57,8 @@
     <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
     <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M16.4 3.2c.1 1-.3 2-.9 2.8-.6.8-1.7 1.4-2.7 1.3-.1-1 .4-2.1 1-2.8.6-.7 1.7-1.3 2.6-1.3zM19.5 17c-.5 1.1-.7 1.6-1.3 2.6-.9 1.4-2.1 3.1-3.6 3.1-1.3 0-1.7-.9-3.5-.9s-2.2.9-3.5.9c-1.5 0-2.7-1.6-3.6-3-2.4-3.8-2.7-8.3-1.2-10.7.1 0 1.8-2.9 4.4-2.9 1.3 0 2.2.9 3.4.9 1.1 0 1.9-.9 3.5-.9 1.3 0 2.7.7 3.6 1.9-3.2 1.8-2.7 6.4 1.8 9z"/></symbol>
+    <symbol id="i-android" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M7.5 9.5h9v6.3c0 .8-.6 1.4-1.4 1.4h-.4v2a1.2 1.2 0 0 1-2.4 0v-2h-1.6v2a1.2 1.2 0 0 1-2.4 0v-2h-.4A1.4 1.4 0 0 1 7.5 15.8zM6.3 10a1.2 1.2 0 0 0-1.2 1.2v3.6a1.2 1.2 0 0 0 2.4 0v-3.6A1.2 1.2 0 0 0 6.3 10zM17.7 10a1.2 1.2 0 0 0-1.2 1.2v3.6a1.2 1.2 0 0 0 2.4 0v-3.6A1.2 1.2 0 0 0 17.7 10zM8.4 5.8l-.9-1.6a.4.4 0 1 1 .7-.4l1 1.7a5.8 5.8 0 0 1 4.6 0l1-1.7a.4.4 0 1 1 .7.4l-.9 1.6a4.6 4.6 0 0 1 2.4 3h-11a4.6 4.6 0 0 1 2.4-3zm.6 1.8a.6.6 0 1 0 0-1.2.6.6 0 0 0 0 1.2zm6 0a.6.6 0 1 0 0-1.2.6.6 0 0 0 0 1.2z"/></symbol>
   </defs>
 </svg>
 
@@ -106,7 +108,7 @@
     </div>
     <div class="hero__inner">
     <div class="hero__copy">
-      <p class="eyebrow">Territory running <span class="status"><i></i>Private testing</span></p>
+      <p class="eyebrow">Territory running <span class="status"><i></i>Early access</span></p>
       <h1 class="hero__title" aria-label="Close the loop. Take the block.">
         <span class="line"><span class="part">Close the</span> <span class="part">loop.</span></span>
         <span class="line"><span class="part">Take the</span> <span class="part">block<span class="stop" aria-hidden="true"></span></span></span>
@@ -576,17 +578,35 @@
       <p class="sec-label sec-label--center"><span class="sec-label__no">Chapter VI</span><span>Tomorrow, 05:41 — The Call</span></p>
       <h2 class="cta__title">Get on<br>the map<span class="stop" aria-hidden="true"></span></h2>
       <p class="cta__lede">
-        ZoneRuns is in private testing on iOS and Android. Store links will appear right here when the first public build ships. Until then, somewhere out there is a block with nobody&rsquo;s name on it.
+        ZoneRuns is in early access on iOS and Android. Tap your platform to join on this phone, or scan its code to send the link to another. Somewhere out there is a block with nobody&rsquo;s name on it.
       </p>
       <div class="cta__buttons">
-        <a class="store" id="storeIos" href="#early-access" aria-disabled="true">
-          <span class="store__k">iPhone</span>
-          <span class="store__v">TestFlight · soon</span>
-        </a>
-        <a class="store" id="storeAndroid" href="#early-access" aria-disabled="true">
-          <span class="store__k">Android</span>
-          <span class="store__v">Google Play · soon</span>
-        </a>
+        <div class="install">
+          <a class="store" id="storeIos" href="#early-access" aria-disabled="true">
+            <svg class="store__icon ico" aria-hidden="true"><use href="#i-apple"/></svg>
+            <span class="store__body">
+              <span class="store__k">iPhone</span>
+              <span class="store__v">TestFlight · soon</span>
+            </span>
+          </a>
+          <figure class="qr">
+            <img class="qr__img" src="assets/qr-ios.svg" width="88" height="88" alt="QR code linking to the ZoneRuns TestFlight invite">
+            <figcaption>Scan to install</figcaption>
+          </figure>
+        </div>
+        <div class="install">
+          <a class="store" id="storeAndroid" href="#early-access" aria-disabled="true">
+            <svg class="store__icon ico" aria-hidden="true"><use href="#i-android"/></svg>
+            <span class="store__body">
+              <span class="store__k">Android</span>
+              <span class="store__v">Google Play · soon</span>
+            </span>
+          </a>
+          <figure class="qr">
+            <img class="qr__img" src="assets/qr-android.svg" width="88" height="88" alt="QR code linking to the ZoneRuns Android early build">
+            <figcaption>Scan to install</figcaption>
+          </figure>
+        </div>
       </div>
       <a class="link-arrow link-arrow--center" href="https://github.com/slovinian890/zoneruns_mobile" target="_blank" rel="noopener">
         <svg class="ico" aria-hidden="true"><use href="#i-github"/></svg> Follow the build on GitHub <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg>
@@ -639,5 +659,6 @@
 <script src="js/config.js"></script>
 <script src="js/main.js" defer></script>
 <script src="js/account.js" defer></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

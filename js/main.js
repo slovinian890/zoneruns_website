@@ -10,7 +10,10 @@
 
   /* ───────────── Config ───────────── */
   // Paste store URLs here when they exist; the buttons in the CTA section switch on automatically.
-  const STORE_LINKS = { ios: '', android: '' };
+  const STORE_LINKS = {
+    ios: 'https://testflight.apple.com/join/kqBagd6u',
+    android: 'https://expo.dev/accounts/filip90/projects/Runner/builds/4c8745ba-18cb-4125-be3e-936114dafa60',
+  };
 
   const SQ3 = Math.sqrt(3);
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -999,8 +1002,8 @@
       el.removeAttribute('aria-disabled'); el.classList.add('is-live');
       el.querySelector('.store__v').textContent = text;
     };
-    wire($('#storeIos'), STORE_LINKS.ios, 'Download now');
-    wire($('#storeAndroid'), STORE_LINKS.android, 'Download now');
+    wire($('#storeIos'), STORE_LINKS.ios, 'Join on TestFlight');
+    wire($('#storeAndroid'), STORE_LINKS.android, 'Get the Android build');
     $$('.store[aria-disabled="true"]').forEach((el) => el.addEventListener('click', (e) => e.preventDefault()));
   };
 
