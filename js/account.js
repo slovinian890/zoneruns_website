@@ -1,8 +1,9 @@
 /* ZoneRuns web — sign in / sign up, then show the signed-in player's real data from the app's Supabase.
  *
- * Read-only on purpose: tables are read through RLS with the player's own session, and only `stable`
- * RPCs are called. Deliberately NOT called: get_my_heroes() (grants a starter hero on first call) and
- * claim_daily_login() (awards coins). The only writes are Supabase Auth itself (sign-up / sign-in).
+ * Mostly read-only: tables are read through RLS with the player's own session, and the reads are `stable` RPCs.
+ * The writes are Supabase Auth itself (sign-up / sign-in) and the coin-spending actions the player triggers by hand
+ * — fortify a hex, place or cancel a bounty (js/hexmap.js), unlock or evolve a hero. Deliberately NOT called:
+ * get_my_heroes() (grants a starter hero on first call) and claim_daily_login() (awards coins).
  *
  * Everything that originates in the database is rendered with textContent, never innerHTML.
  */
@@ -142,8 +143,8 @@
     $('#authTitle').textContent = m === 'up' ? 'Create your account.' : 'Welcome back.';
     $('#authTag').textContent = m === 'up' ? 'Create account' : 'Sign in';
     $('#authSub').textContent = m === 'up'
-      ? 'One account for the app and the web. Pick a username — it’s what other runners see.'
-      : 'Use the same email and password as the ZoneRuns app to see your coins, hero and territory.';
+      ? 'One account for the app and the web. Continue with Google or Apple, or use email and pick a username — it’s what other runners see.'
+      : 'Use the same account as the ZoneRuns app — Google, Apple, or email and password — to see your coins, hero and territory.';
     submit.textContent = m === 'up' ? 'Create account' : 'Sign in';
     form.hidden = false; $('#authDone').hidden = true;
     showMsg('');
@@ -180,7 +181,45 @@
     if (!password) return ['Enter your password.', fPass];
     return null;
   };
-  const setBusy = (v) => { busy = v; submit.disabled = v; submit.dataset.busy = String(v); form.setAttribute('aria-busy', String(v)); };
+  const oauthBtns = $$('[data-oauth]');
+  const setBusy = (v) => {
+    busy = v; submit.disabled = v; submit.dataset.busy = String(v); form.setAttribute('aria-busy', String(v));
+    oauthBtns.forEach((b) => { b.disabled = v; });
+  };
+
+  /* ───────────── Google / Apple ─────────────
+     One flow for both sign-in and sign-up: the first time a provider account is used, Supabase creates the ZoneRuns
+     account (same auth.users the app writes to); every time after, it signs that account in. The browser leaves for
+     the provider, then comes back here with a session in the URL, which supabase-js (detectSessionInUrl) picks up and
+     onAuth() turns into the account sheet.
+     Supabase answers a provider that isn't fully set up with a bare JSON error page. We ask first with a request that
+     doesn't follow redirects: a working provider answers with a redirect (response type "opaqueredirect"), a broken
+     one with a 4xx — so we can show a message in the dialog instead of stranding the visitor on JSON. */
+  const PROVIDER_NAME = { google: 'Google', apple: 'Apple' };
+  const OAUTH_FLAG = 'zoneruns-oauth-pending';
+  const oauth = async (provider) => {
+    if (busy) return;
+    showMsg(''); setBusy(true);
+    try {
+      const client = await getClient();
+      const options = { skipBrowserRedirect: true };
+      if (/^https?:$/.test(location.protocol)) options.redirectTo = location.origin + location.pathname;
+      const { data, error } = await client.auth.signInWithOAuth({ provider, options });
+      if (error) throw error;
+      if (!data || !data.url) throw new Error('no redirect url');
+      let broken = false;
+      try { const probe = await fetch(data.url, { redirect: 'manual', cache: 'no-store' }); broken = probe.type !== 'opaqueredirect' && probe.status >= 400; } catch { /* offline or blocked — just try the real thing */ }
+      if (broken) {
+        console.warn(`ZoneRuns: Supabase refused to start ${provider} sign-in (provider not fully configured for web OAuth).`);
+        throw new Error(`${PROVIDER_NAME[provider]} sign-in isn’t available on the website yet. Please use ${provider === 'google' ? 'Apple' : 'Google'} or email for now.`);
+      }
+      try { sessionStorage.setItem(OAUTH_FLAG, '1'); } catch { /* private mode: the sheet just won't auto-scroll */ }
+      location.assign(data.url);
+      return;                                                     // page is navigating away — leave the buttons disabled
+    } catch (err) { showMsg(friendly(err)); }
+    setBusy(false);
+  };
+  oauthBtns.forEach((b) => b.addEventListener('click', () => oauth(b.dataset.oauth)));
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -594,9 +633,7 @@
 
     /* hero + collection: tap any hero in the roster to preview it here — an owned one can be evolved to its
        next form, a locked one can be unlocked — both spend coins through RPCs on the app's own tables.
-       HERO_RPC's names follow this file's existing verb_noun convention (fortify_hex, place_bounty) but
-       aren't confirmed against the real schema; if a call comes back "function ... does not exist", that's
-       the name to fix here. */
+       Both RPCs exist in the database as unlock_hero(p_hero_id) and upgrade_hero(p_hero_id). */
     const HERO_RPC = { unlock: 'unlock_hero', upgrade: 'upgrade_hero' };
     const heroes = d.heroes || [], ownedMap = new Map((d.owned || []).map((o) => [o.hero_id, num(o.tier) || 1]));
     const sprite = (slug, tier) => (/^[a-z-]+$/.test(slug) ? `assets/heroes/${slug}/tier-${pad2(Math.min(15, Math.max(1, tier)))}.png` : '');
@@ -705,400 +742,84 @@
     const clanCard = buildClanCard(d, profile, client);
 
     dropMap();
-    const glEl = h('div', { class: 'acct__gl', role: 'region', 'aria-label': 'Interactive map of your hexes' });
-    const zIn = h('button', { type: 'button', 'aria-label': 'Zoom in', text: '+' }), zOut = h('button', { type: 'button', 'aria-label': 'Zoom out', text: '−' });
-    const note = h('p', { class: 'acct__map-note', hidden: true }), capB = h('b'), capS = h('span');
-    const hpTitle = h('b', {}), hpSub = h('span', {});
-    const hpMsg = h('p', { class: 'acct__hp-msg', hidden: true });
-    const hpPlace = h('button', { type: 'button', class: 'btn btn--primary btn--sm acct__hp-btn' }, icon('bounty'), `Place bounty · ${BOUNTY_STEP} coins`);
-    const hpCancel = h('button', { type: 'button', class: 'textbtn', hidden: true, text: 'Cancel my bounty' });
-    const hpFortify = h('button', { type: 'button', class: 'btn btn--primary btn--sm acct__hp-btn', hidden: true }, icon('shield'), 'Fortify');
-    const hpClose = h('button', { type: 'button', class: 'acct__hp-close', 'aria-label': 'Close hex info', text: '×' });
-    const hexPanel = h('div', { class: 'acct__hexpanel', hidden: true },
-      h('div', { class: 'acct__hp-head' }, h('div', {}, hpTitle, hpSub), hpClose),
-      hpMsg,
-      h('div', { class: 'acct__hp-actions' }, hpPlace, hpFortify, hpCancel));
-    const mapHost = h('div', { class: 'acct__map' }, h('div', { class: 'acct__mapview' }, glEl, h('div', { class: 'acct__zoom' }, zIn, zOut), hexPanel), note, h('p', { class: 'acct__map-cap' }, capB, capS));
-    const btnRun = h('button', { type: 'button', 'aria-pressed': 'true', text: 'Last claim' });
-    const btnHere = h('button', { type: 'button', 'aria-pressed': 'false', text: 'My location' });
-    const mapCard = h('article', { class: 'acct__card' },
-      h('header', { class: 'acct__card-head' }, h('span', { text: 'Map' }), h('div', { class: 'seg', role: 'group', 'aria-label': 'Map view' }, btnRun, btnHere)),
-      mapHost,
-      h('ul', { class: 'legend legend--inline' }, [['mine', 'You'], ['rival', 'Others'], ['clan', 'Clan'], ['neutral', 'Neutral']].map(([c, l]) => h('li', {}, h('i', { class: `sw sw--${c}` }), l))),
-      h('p', { class: 'acct__hp-hint' }, 'Tap a hex: fortify your own, or put a bounty on someone else’s.'));
-
-    const mv = { kind: 'run', title: '', sub: '', mine: 0, apply: null };
-    let routeP = null, hexTimer = 0, hexToken = 0, viewToken = 0, mapP = null;
-    const setNote = (text) => { note.textContent = text || ''; note.hidden = !text; };
-
-    /* ───────────── Bounties: tap a hex that isn't yours ───────────── */
-    let currentFc = EMPTY, selected = null, bountyBusy = false;
-    const sessionBounty = new Map();                                 // "col,row" -> coins placed this session (so we can offer Cancel)
-    const hexKey = (hc, hr) => `${hc},${hr}`;
-    const ownerLabel = (k) => (k === 'm' ? 'Your hex' : k === 'c' ? 'Clan hex' : 'Rival hex');
-    // ceiling isn't in get_hexes_in_bounds, so a mine hex's ceiling is assumed equal to its current level
-    const fortifyCost = (lv) => FORTIFY_COST[Math.min(MAX_LEVEL, lv + 1)];
-
-    const renderPanel = () => {
-      if (!selected) { hexPanel.hidden = true; return; }
-      const { hc, hr, k, lv, b } = selected;
-      hpTitle.textContent = ownerLabel(k);
-      hpPlace.hidden = k === 'm'; hpCancel.hidden = k === 'm'; hpFortify.hidden = k !== 'm';
-      if (k === 'm') {
-        const cost = fortifyCost(lv);
-        hpSub.textContent = `Level ${lv} / ${MAX_LEVEL}`;
-        hpFortify.disabled = bountyBusy || !cost || coins < cost;
-        hpFortify.lastChild.textContent = cost ? `Fortify to level ${lv + 1} · ${cost} coins` : 'Fully fortified';
-      } else {
-        hpSub.textContent = `Level ${lv} · ${b > 0 ? `${nf.format(b)} coins riding on it` : 'no bounty yet'}`;
-        const mine = sessionBounty.get(hexKey(hc, hr)) || 0;
-        hpPlace.disabled = bountyBusy || coins < BOUNTY_STEP;
-        hpCancel.hidden = mine <= 0;
-        hpCancel.disabled = bountyBusy;
-      }
-      hexPanel.hidden = false;
-    };
-    const deselectHex = () => { selected = null; if (activeMap) activeMap.getSource('sel').setData(EMPTY); renderPanel(); };
-    const selectHex = (feature) => {
-      const p = feature.properties;
-      selected = { hc: p.hc, hr: p.hr, k: p.k, lv: num(p.lv), b: num(p.b) };
-      hpMsg.hidden = true; hpMsg.textContent = '';
-      if (activeMap) activeMap.getSource('sel').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: feature.geometry, properties: {} }] });
-      renderPanel();
-    };
-    const patchFeature = (hc, hr, patch) => {
-      const f = currentFc.features.find((x) => x.properties.hc === hc && x.properties.hr === hr);
-      if (f) Object.assign(f.properties, patch);
-      if (activeMap) activeMap.getSource('hexes').setData(currentFc);
-    };
-    const wireHexClicks = (map) => {
-      const layers = ['hx-o-fill', 'hx-c-fill', 'hx-m-fill'];
-      map.on('click', (e) => {
-        const feats = map.queryRenderedFeatures(e.point, { layers });
-        if (feats.length) selectHex(feats[0]); else deselectHex();
-      });
-      map.on('mousemove', (e) => { map.getCanvas().style.cursor = map.queryRenderedFeatures(e.point, { layers }).length ? 'pointer' : ''; });
-    };
-    hpClose.addEventListener('click', deselectHex);
-    hpPlace.addEventListener('click', async () => {
-      if (!selected || bountyBusy || coins < BOUNTY_STEP) return;
-      const { hc, hr } = selected;
-      bountyBusy = true; renderPanel();
-      try {
-        const { error } = await client.rpc('place_bounty', { p_hex_col: hc, p_hex_row: hr, p_amount: BOUNTY_STEP });
-        if (error) throw error;
-        setCoins(coins - BOUNTY_STEP);
-        selected.b += BOUNTY_STEP;
-        sessionBounty.set(hexKey(hc, hr), (sessionBounty.get(hexKey(hc, hr)) || 0) + BOUNTY_STEP);
-        patchFeature(hc, hr, { b: selected.b });
-      } catch (err) { hpMsg.hidden = false; hpMsg.textContent = friendly(err); }
-      finally { bountyBusy = false; renderPanel(); }
-    });
-    hpCancel.addEventListener('click', async () => {
-      if (!selected || bountyBusy) return;
-      const { hc, hr } = selected, mine = sessionBounty.get(hexKey(hc, hr)) || 0;
-      if (!mine) return;
-      bountyBusy = true; renderPanel();
-      try {
-        const { error } = await client.rpc('cancel_bounty', { p_hex_col: hc, p_hex_row: hr });
-        if (error) throw error;
-        setCoins(coins + mine);
-        selected.b = Math.max(0, selected.b - mine);
-        sessionBounty.delete(hexKey(hc, hr));
-        patchFeature(hc, hr, { b: selected.b });
-      } catch (err) { hpMsg.hidden = false; hpMsg.textContent = friendly(err); }
-      finally { bountyBusy = false; renderPanel(); }
-    });
-    const refreshCoins = async () => {                                // fortify cost is server-computed, so re-read the real balance after
+    /* The map card lives in js/hexmap.js (shared with the public demo); this just hands it the real database, the
+       player's coin balance and a way to read their run routes. */
+    const refreshCoins = async () => {                                // fortify/bounty costs are server-computed, so re-read the real balance after
       try {
         const { data } = await client.from('user_stats').select('coins').eq('user_id', session.user.id).maybeSingle();
         if (data) setCoins(num(data.coins));
       } catch { /* chip just keeps its last known value */ }
     };
-    hpFortify.addEventListener('click', async () => {
-      if (!selected || selected.k !== 'm' || bountyBusy) return;
-      const cost = fortifyCost(selected.lv);
-      if (!cost || coins < cost) return;
-      const { hc, hr } = selected;
-      bountyBusy = true; renderPanel();
-      try {
-        const { error } = await client.rpc('fortify_hex', { p_hex_col: hc, p_hex_row: hr });
-        if (error) throw error;
-        selected.lv = Math.min(MAX_LEVEL, selected.lv + 1);
-        patchFeature(hc, hr, { lv: selected.lv });
-        await refreshCoins();
-      } catch (err) { hpMsg.hidden = false; hpMsg.textContent = friendly(err); }
-      finally { bountyBusy = false; renderPanel(); }
-    });
-    const getRoute = () => routeP || (routeP = (async () => {
-      const latest = (d.runs || [])[0];
-      if (!latest) return null;
-      const { data: row } = await client.from('runs').select('route_data,title,run_date').eq('id', latest.id).maybeSingle();
-      const coords = ((row && row.route_data && row.route_data.coordinates) || []).filter((q) => Number.isFinite(q.latitude) && Number.isFinite(q.longitude));
-      if (coords.length < 2) return { latest, row, coords: [] };
-      let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-      coords.forEach((q) => { minLat = Math.min(minLat, q.latitude); maxLat = Math.max(maxLat, q.latitude); minLng = Math.min(minLng, q.longitude); maxLng = Math.max(maxLng, q.longitude); });
-      return { latest, row, coords, bbox: [[minLng, minLat], [maxLng, maxLat]], center: [(minLng + maxLng) / 2, (minLat + maxLat) / 2] };
-    })());
 
-    const updateCaption = (map) => {
-      const z = map.getZoom(), scale = 2 ** (z - APP_ZOOM);
-      capB.textContent = mv.title;
-      capS.textContent = [mv.sub, mv.mine ? `${mv.mine} of your hexes in view` : 'none of your hexes in view', Math.abs(z - APP_ZOOM) < 0.05 ? 'app scale' : `${scale.toFixed(1)}× app scale`].filter(Boolean).join(' · ');
-      zIn.disabled = z >= MAX_Z - 0.01; zOut.disabled = z <= MIN_Z + 0.01;
+    const ALL_RUNS = 30;                                              // route_data is heavy — only the newest runs go on the map
+    const simplify = (coords, max = 400) => {
+      const step = Math.max(1, Math.ceil(coords.length / max));
+      return coords.filter((_, i) => i % step === 0 || i === coords.length - 1).map((q) => [q.longitude, q.latitude]);
     };
-    const refreshHexes = (map) => {
-      clearTimeout(hexTimer);
-      hexTimer = setTimeout(async () => {
-        if (map !== activeMap || map.getZoom() < MIN_Z - 0.01) return;
-        const my = ++hexToken, b = map.getBounds();
-        let rows;
-        try { rows = await fetchHexes(client, { south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() }); }
-        catch (e) {
-          if (my === hexToken && map === activeMap) {
-            setNote(e && e.tooLarge ? 'That’s a lot of ground — zoom in a little to load hexes here.' : 'Couldn’t load the hexes for this area. Pan the map or press Refresh to try again.');
+    const toRoute = (meta, routeData) => {
+      const raw = ((routeData && routeData.coordinates) || []).filter((q) => Number.isFinite(q.latitude) && Number.isFinite(q.longitude));
+      const coords = raw.length >= 2 ? simplify(raw) : [];
+      let w = 180, s = 90, e = -180, n = -90;
+      coords.forEach(([lng, lat]) => { w = Math.min(w, lng); e = Math.max(e, lng); s = Math.min(s, lat); n = Math.max(n, lat); });
+      return {
+        title: meta.title || 'Run', km: num(meta.distance_km), coords, center: coords.length ? [(w + e) / 2, (s + n) / 2] : null,
+        sub: [fmtDay(parseDay(meta.run_date)), `${num(meta.distance_km).toFixed(2)} km`].join(' · '),
+      };
+    };
+    let latestP = null, allList = null;
+    const routes = {
+      latest: () => latestP || (latestP = (async () => {
+        const meta = (d.runs || [])[0];
+        if (!meta) return null;
+        const { data: row } = await client.from('runs').select('route_data').eq('id', meta.id).maybeSingle();
+        return toRoute(meta, row && row.route_data);
+      })()),
+      // newest first; calls onBatch with everything loaded so far each time a few more routes arrive
+      all: async (onBatch, isStale = () => false) => {
+        if (allList) { onBatch(allList); return; }
+        const { data: metas } = await client.from('runs').select('id,title,run_date,distance_km').eq('user_id', session.user.id)
+          .order('run_date', { ascending: false }).order('created_at', { ascending: false }).limit(ALL_RUNS);
+        const list = metas || [], out = new Array(list.length).fill(null), CHUNK = 5, jobs = [];
+        for (let i = 0; i < list.length; i += CHUNK) jobs.push(list.slice(i, i + CHUNK).map((m, j) => [i + j, m]));
+        let next = 0, failed = false;
+        const worker = async () => {
+          while (next < jobs.length && !isStale()) {
+            const job = jobs[next++];
+            const { data, error } = await client.from('runs').select('id,route_data').in('id', job.map(([, m]) => m.id));
+            if (error) failed = true;
+            const byId = new Map((data || []).map((r) => [r.id, r.route_data]));
+            job.forEach(([i, m]) => { out[i] = toRoute(m, byId.get(m.id)); });
+            onBatch(out.filter(Boolean));
           }
-          return;
-        }
-        if (my !== hexToken || map !== activeMap) return;
-        setNote('');
-        const { fc, mine } = hexCollection(rows, d.profile || {});
-        currentFc = fc;
-        map.getSource('hexes').setData(fc); glEl.dataset.hexes = String(fc.features.length); mv.mine = mine; updateCaption(map);
-        if (selected) {
-          const match = fc.features.find((x) => x.properties.hc === selected.hc && x.properties.hr === selected.hr);
-          if (match) { selected.lv = num(match.properties.lv); selected.b = num(match.properties.b); renderPanel(); }
-          else deselectHex();
-        }
-      }, 220);
+        };
+        await Promise.all([worker(), worker(), worker()]);
+        if (!failed && !isStale()) allList = out.filter(Boolean);
+      },
     };
-    const ensureMap = (center) => mapP || (mapP = (async () => {
-      const ml = await loadMaplibre();
-      const map = new ml.Map({
-        container: glEl, style: MAP_STYLE, center, zoom: APP_ZOOM, minZoom: MIN_Z, maxZoom: MAX_Z,
-        attributionControl: false, cooperativeGestures: true, dragRotate: false, pitchWithRotate: false,
-      });
-      map.touchZoomRotate.disableRotation();
-      map.addControl(new ml.AttributionControl({ compact: true, customAttribution: '© OpenFreeMap © OpenStreetMap contributors' }));
-      map.on('styleimagemissing', (e) => { if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });   // the style references a few sprites we don't need
-      activeMap = map; glEl.__map = map;
-      await new Promise((ok, no) => { map.once('load', ok); map.once('error', (e) => { if (!map.loaded()) no(e && e.error); }); });
-      addMapLayers(map);
-      wireHexClicks(map);
-      if (glEl.clientWidth < 600) { const a = glEl.querySelector('.maplibregl-ctrl-attrib'); if (a) a.classList.remove('maplibregl-compact-show'); }   // small screens: credit starts collapsed behind the (i)
-      map.on('moveend', () => refreshHexes(map));
-      map.on('resize', () => refreshHexes(map));
-      if ('ResizeObserver' in window) new ResizeObserver(() => map.resize()).observe(glEl);
-      map.on('zoom', () => updateCaption(map));
-      return map;
-    })().catch((e) => { mapP = null; throw e; }));
-    zIn.addEventListener('click', () => activeMap && activeMap.zoomIn({ duration: 250 }));
-    zOut.addEventListener('click', () => activeMap && activeMap.zoomOut({ duration: 250 }));
-
-    async function showMap(kind) {
-      const my = ++viewToken, here = kind === 'here';
-      mv.kind = kind; mv.mine = 0;
-      deselectHex();
-      btnRun.setAttribute('aria-pressed', String(!here)); btnHere.setAttribute('aria-pressed', String(here));
-      setNote(here ? 'Finding you… allow location access when your browser asks.' : '');
-      try {
-        let center, apply;
-        if (here) {
-          if (!navigator.geolocation) { setNote('Your browser can’t share its location.'); return; }
-          const pos = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }));
-          if (my !== viewToken) return;
-          const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-          center = [lng, lat];
-          mv.title = 'You are here'; mv.sub = accuracy ? `±${Math.round(accuracy)} m` : '';
-          apply = (map) => {
-            map.getSource('route').setData(EMPTY);
-            map.getSource('you').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: center }, properties: {} }, ...(accuracy && accuracy < 400 ? [circlePoly(lat, lng, accuracy)] : [])] });
-          };
-        } else {
-          const route = await getRoute();
-          if (my !== viewToken) return;
-          if (!route) { setNote('Close a loop in the app and your claim appears here.'); return; }
-          if (!route.coords.length) { setNote('Your latest run has no saved route yet.'); return; }
-          center = route.center;
-          mv.title = (route.row && route.row.title) || route.latest.title || 'Latest run';
-          mv.sub = [fmtDay(parseDay(route.latest.run_date)), `${num(route.latest.distance_km).toFixed(2)} km`].join(' · ');
-          const step = Math.max(1, Math.floor(route.coords.length / 600));
-          const line = route.coords.filter((_, i) => i % step === 0 || i === route.coords.length - 1).map((q) => [q.longitude, q.latitude]);
-          apply = (map) => {
-            map.getSource('you').setData(EMPTY);
-            map.getSource('route').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: line }, properties: {} }, { type: 'Feature', geometry: { type: 'Point', coordinates: line[0] }, properties: {} }] });
-          };
-        }
-        const map = await ensureMap(center);
-        if (my !== viewToken) return;
-        apply(map);
-        map.jumpTo({ center, zoom: APP_ZOOM });
-        setNote('');
-        updateCaption(map); refreshHexes(map);
-      } catch (e) {
-        if (my !== viewToken) return;
-        const denied = e && e.code === 1;
-        setNote(denied ? 'Location access was blocked. Allow it for this site in your browser settings to see where you are.'
-          : here && e && e.code ? 'Couldn’t get your location. Try again outdoors or with Wi-Fi on.'
-          : 'Couldn’t draw the interactive map here — your browser may have WebGL turned off.');
-      }
-    }
-    btnRun.addEventListener('click', () => showMap('run'));
-    btnHere.addEventListener('click', () => showMap('here'));
+    const mapCard = window.ZoneRunsMap
+      ? window.ZoneRunsMap.createCard({
+        client, profile, routes, friendly, views: ['all', 'run', 'here'], startView: 'all',
+        wallet: { get: () => coins, refresh: refreshCoins },
+      })
+      : null;
+    mapHandle = mapCard;
 
     body.replaceChildren(...[
       head, stat, goalRow,
       wk ? h('p', { class: 'acct__week', text: `This week’s net area: ${wk.net_m2 >= 0 ? '+' : '−'}${fmtArea(Math.abs(num(wk.net_m2))).join(' ')}  ·  rank #${wk.rank}` }) : null,
-      h('div', { class: 'acct__grid' }, mapCard, heroCard),
+      h('div', { class: 'acct__grid' }, mapCard && mapCard.el, heroCard),
       activityCard,
       h('div', { class: 'acct__grid' }, leaderboardCard, clanCard),
       h('div', { class: 'acct__cols' }, runsCard, badgesCard, coinsCard),
       h('p', { class: 'acct__foot', text: 'Run in the app and it all updates here — territory, coins and hero forms are the same data.' }),
     ].filter(Boolean));
 
-    showMap('run');
+    if (mapCard) mapCard.start();
   };
 
-  /* ───────────── Real map: MapLibre + OpenFreeMap — the same stack and style as the app ─────────────
-     The app runs Leaflet (256 px tiles) at zoom 16 on top of maplibre-gl 4.7.1 (512 px tiles); that is MapLibre
-     zoom 15, so hexes here are exactly the app's size on screen at APP_ZOOM. Unlike the app (which only ever
-     shows a phone-sized box of hexes), the web map lets you pull back well past that — MIN_Z below is how far —
-     and every hex in view still loads: see fetchHexBox's note for how that stays true at wide zoom-outs too. */
-  const ML = { js: 'assets/vendor/maplibre-gl-csp-4.7.1.js', css: 'assets/vendor/maplibre-gl-4.7.1.css', worker: 'assets/vendor/maplibre-gl-csp-worker-4.7.1.js' };
-  const MAP_STYLE = 'https://tiles.openfreemap.org/styles/dark';
-  const APP_ZOOM = 15, MIN_Z = 11, MAX_Z = 17, LABEL_Z = 17;
-  const BOUNTY_STEP = 50;   // coins per tap — mirrors the Compete demo board
-  const MAX_LEVEL = 10;
-  const FORTIFY_COST = { 3: 15, 4: 30, 5: 60, 6: 120, 7: 240, 8: 480, 9: 960, 10: 1920 };   // mirrors the Compete demo board
-  let mlPromise = null, activeMap = null;
-  const loadMaplibre = () => mlPromise || (mlPromise = new Promise((resolve, reject) => {
-    if (window.maplibregl) return resolve(window.maplibregl);
-    const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = ML.css; document.head.appendChild(link);
-    const el = document.createElement('script'); el.src = ML.js; el.async = true;
-    el.onload = () => { window.maplibregl.setWorkerUrl(ML.worker); resolve(window.maplibregl); };
-    el.onerror = () => { mlPromise = null; reject(new Error('map library failed to load')); };
-    document.head.appendChild(el);
-  }));
-  const dropMap = () => { if (activeMap) { try { activeMap.remove(); } catch { /* already gone */ } activeMap = null; } };
-
-  const EMPTY = { type: 'FeatureCollection', features: [] };
-  const colorOk = (c) => (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c : null);
-  const lvFrac = ['/', ['-', ['to-number', ['get', 'lv']], 1], 9];
-  const kindIs = (k) => ['==', ['get', 'k'], k];
-
-  const addMapLayers = (map) => {
-    ['hexes', 'route', 'you', 'sel'].forEach((id) => map.addSource(id, { type: 'geojson', data: EMPTY }));
-    const L = (o) => map.addLayer(o);
-    // everyone else first …
-    L({ id: 'hx-n', type: 'line', source: 'hexes', filter: kindIs('n'), paint: { 'line-color': 'rgba(234, 234, 236,0.2)', 'line-width': 1 } });
-    L({ id: 'hx-o-fill', type: 'fill', source: 'hexes', filter: kindIs('o'), paint: { 'fill-color': ['get', 'col'], 'fill-opacity': ['+', 0.1, ['*', 0.3, lvFrac]] } });
-    L({ id: 'hx-o-line', type: 'line', source: 'hexes', filter: kindIs('o'), paint: { 'line-color': ['get', 'col'], 'line-width': 1.1, 'line-opacity': 0.6 } });
-    L({ id: 'hx-c-fill', type: 'fill', source: 'hexes', filter: kindIs('c'), paint: { 'fill-color': '#E8C23C', 'fill-opacity': ['+', 0.12, ['*', 0.3, lvFrac]] } });
-    L({ id: 'hx-c-line', type: 'line', source: 'hexes', filter: kindIs('c'), paint: { 'line-color': '#E8C23C', 'line-width': 1.3, 'line-dasharray': [5, 3], 'line-opacity': 0.8 } });
-    // … then yours on top: a glow, a bright fill and a near-white outline, so they can't be missed
-    L({ id: 'hx-m-halo', type: 'line', source: 'hexes', filter: kindIs('m'), layout: { 'line-join': 'round' }, paint: { 'line-color': '#14b8a6', 'line-width': 9, 'line-opacity': 0.3, 'line-blur': 3 } });
-    L({ id: 'hx-m-fill', type: 'fill', source: 'hexes', filter: kindIs('m'), paint: { 'fill-color': '#5eead4', 'fill-opacity': ['+', 0.5, ['*', 0.45, lvFrac]] } });
-    L({ id: 'hx-m-line', type: 'line', source: 'hexes', filter: kindIs('m'), layout: { 'line-join': 'round' }, paint: { 'line-color': '#cffff4', 'line-width': 2.4 } });
-    L({ id: 'route-line', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#14b8a6', 'line-width': 3 } });
-    L({ id: 'route-start', type: 'circle', source: 'route', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#0e0e0f', 'circle-stroke-color': '#14b8a6', 'circle-stroke-width': 2.5 } });
-    L({ id: 'you-acc', type: 'fill', source: 'you', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#14b8a6', 'fill-opacity': 0.1 } });
-    L({ id: 'you-halo', type: 'circle', source: 'you', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 17, 'circle-color': '#14b8a6', 'circle-opacity': 0.28 } });
-    L({ id: 'you-dot', type: 'circle', source: 'you', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 7, 'circle-color': '#14b8a6', 'circle-stroke-color': '#0a0a0a', 'circle-stroke-width': 2.5 } });
-    // defense level: every captured hex (mine, clan or rival), nudged up when a bounty tag sits below it
-    L({ id: 'hx-level', type: 'symbol', source: 'hexes', minzoom: LABEL_Z, filter: ['!=', ['get', 'k'], 'n'],
-      layout: {
-        'text-field': ['to-string', ['get', 'lv']], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true,
-        'text-offset': ['case', ['>', ['get', 'b'], 0], ['literal', [0, -0.75]], ['literal', [0, 0]]],
-      },
-      paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(0,0,0,0.85)', 'text-halo-width': 1.6 } });
-    L({ id: 'hx-bounty', type: 'symbol', source: 'hexes', filter: ['>', ['get', 'b'], 0],
-      layout: { 'text-field': ['concat', '◎ ', ['to-string', ['get', 'b']]], 'text-font': ['Noto Sans Bold'], 'text-size': 11.5, 'text-allow-overlap': true, 'text-offset': ['literal', [0, 0.85]] },
-      paint: { 'text-color': '#062420', 'text-halo-color': '#E8C23C', 'text-halo-width': 4 } });
-    // selection outline — the hex a tap just picked
-    L({ id: 'sel-line', type: 'line', source: 'sel', layout: { 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 3, 'line-dasharray': [2, 1.4], 'line-opacity': 0.95 } });
-  };
-
-  /* Supabase's API returns at most 1000 rows per request, and get_hexes_in_bounds returns one row per hex in
-     the box (unordered), so a big view gets silently cut off at a straight edge. The app never hits this because
-     a phone screen holds a few hundred hexes. Here: ask for strips that stay well under the cap, and if a
-     response still comes back full, split that box in half and ask again. Hexes are merged by (col,row).
-     Pulling back to MIN_Z can ask for a LOT of strips at once (a wide screen zoomed all the way out), so those
-     requests run through a small concurrency pool with retries instead of all firing in one Promise.all — that
-     keeps a transient failure or a burst rate-limit from quietly leaving a patch of the view empty. A view whose
-     estimated hex count is absurd (a huge monitor, zoomed out, near the equator) is rejected up front rather than
-     attempted — see HEX_VIEW_LIMIT — so the player gets a clear "zoom in" note instead of a map that hangs. */
-  const HEX_S = 43.2, HEX_CAP = 1000, HEX_BUDGET = 600, HEX_MAX_DEPTH = 9, HEX_POOL = 8, HEX_VIEW_LIMIT = 150000;
-  const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 6378137;
-  const boxSize = (b) => [((b.east - b.west) * Math.PI / 180) * 6378137, mercY(b.north) - mercY(b.south)];
-  const estCells = (b) => { const [w, h] = boxSize(b); return (w / (1.5 * HEX_S)) * (h / (HEX_S * Math.sqrt(3))); };
-
-  /** Run async task factories with at most `limit` in flight — avoids firing hundreds of requests at once. */
-  const runPool = async (tasks, limit) => {
-    const results = new Array(tasks.length);
-    let next = 0;
-    const workers = Array.from({ length: Math.min(limit, tasks.length) }, async () => {
-      while (next < tasks.length) { const i = next++; results[i] = await tasks[i](); }
-    });
-    await Promise.all(workers);
-    return results;
-  };
-  const rpcHexesInBounds = async (client, b, attempts = 3) => {
-    for (let i = 0; ; i++) {
-      try {
-        const { data, error } = await client.rpc('get_hexes_in_bounds', { min_lat: b.south, min_lng: b.west, max_lat: b.north, max_lng: b.east });
-        if (error) throw error;
-        return Array.isArray(data) ? data : [];
-      } catch (e) {
-        if (i >= attempts - 1) throw e;
-        await new Promise((r) => setTimeout(r, 250 * (i + 1)));   // transient network/rate-limit hiccup — back off and retry
-      }
-    }
-  };
-  const fetchHexBox = async (client, b, depth = 0) => {
-    const strips = Math.max(1, Math.ceil(estCells(b) / HEX_BUDGET));
-    if (strips > 1 && depth < HEX_MAX_DEPTH) {
-      const step = (b.east - b.west) / strips;
-      const tasks = Array.from({ length: strips }, (_, i) => () =>
-        fetchHexBox(client, { south: b.south, north: b.north, west: b.west + step * i, east: b.west + step * (i + 1) }, depth + 1));
-      return (await runPool(tasks, HEX_POOL)).flat();
-    }
-    const rows = await rpcHexesInBounds(client, b);
-    if (rows.length >= HEX_CAP && depth < HEX_MAX_DEPTH) {          // full response = truncated: split the longer side
-      const [w, h] = boxSize(b);
-      const halves = w >= h
-        ? [{ ...b, east: (b.west + b.east) / 2 }, { ...b, west: (b.west + b.east) / 2 }]
-        : [{ ...b, north: (b.south + b.north) / 2 }, { ...b, south: (b.south + b.north) / 2 }];
-      return (await runPool(halves.map((x) => () => fetchHexBox(client, x, depth + 1)), HEX_POOL)).flat();
-    }
-    return rows;
-  };
-  const fetchHexes = async (client, b) => {
-    if (estCells(b) > HEX_VIEW_LIMIT) { const e = new Error('view too large'); e.tooLarge = true; throw e; }
-    const seen = new Map();
-    (await fetchHexBox(client, b)).forEach((r) => seen.set(`${r.hex_col}:${r.hex_row}`, r));
-    return [...seen.values()];
-  };
-
-  /** database rows → GeoJSON. The polygons are the database's own, so their shape is the app's by construction. */
-  const hexCollection = (rows, me) => {
-    let mine = 0; const features = [];
-    rows.forEach((r) => {
-      let g; try { g = JSON.parse(r.geojson); } catch { return; }
-      g = (g && g.geometry) || g;
-      if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) return;
-      const ally = r.user_id && (r.owner_group_id ? r.owner_group_id === me.active_group_id : r.user_id === me.id);
-      if (ally) mine += 1;
-      features.push({ type: 'Feature', geometry: g, properties: {
-        k: ally ? 'm' : r.owner_group_id ? 'c' : r.user_id ? 'o' : 'n', lv: num(r.level) || 1, b: num(r.bounty_total), col: colorOk(r.trail_color) || '#C8572D',
-        hc: r.hex_col, hr: r.hex_row } });
-    });
-    return { fc: { type: 'FeatureCollection', features }, mine };
-  };
-  const circlePoly = (lat, lng, meters) => {
-    const dLat = meters / 110540, dLng = meters / (111320 * Math.cos((lat * Math.PI) / 180)), ring = [];
-    for (let i = 0; i <= 48; i++) { const a = (i / 48) * 2 * Math.PI; ring.push([lng + Math.cos(a) * dLng, lat + Math.sin(a) * dLat]); }
-    return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: {} };
-  };
+  /* ───────────── Map card handle (the map itself lives in js/hexmap.js) ───────────── */
+  let mapHandle = null;
+  const dropMap = () => { if (mapHandle) { mapHandle.destroy(); mapHandle = null; } };
 
   /* ───────────── Tools: refresh / sign out / refocus ───────────── */
   $('#acctRefresh').addEventListener('click', async (e) => {
@@ -1114,10 +835,16 @@
   const hasStored = () => { try { return !!localStorage.getItem(STORAGE_KEY); } catch { return false; } };
   if (hasStored()) root.classList.add('is-signed-in');   // guess early so returning players don't see the marketing sections flash in
   const fromEmailLink = /[#&?](access_token|refresh_token|error_description|code)=/.test(location.hash + location.search);
+  try { if (sessionStorage.getItem(OAUTH_FLAG)) { sessionStorage.removeItem(OAUTH_FLAG); pendingScroll = true; } } catch { /* ignore */ }   // back from Google/Apple: scroll to the sheet
   if (hasStored() || fromEmailLink) {
     const start = () => getClient().then(() => {
-      const err = /error_description=([^&]+)/.exec(location.hash);
-      if (err) { openDialog('in'); showMsg(decodeURIComponent(err[1].replace(/\+/g, ' '))); }
+      const err = /error_description=([^&]+)/.exec(location.hash + location.search);    // implicit flow puts it in the hash, PKCE in the query
+      if (err) {
+        const text = decodeURIComponent(err[1].replace(/\+/g, ' '));
+        openDialog('in');
+        showMsg(/database error saving new user/i.test(text) ? 'We couldn’t set up your account from that sign-in. Create an account with your email once, then try again.' : text);
+        history.replaceState(null, '', location.pathname);                                // don't show the same error again on reload
+      }
     }).catch(() => {});
     if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1500 }); else setTimeout(start, 300);
   }

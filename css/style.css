@@ -839,7 +839,7 @@ section[id] { scroll-margin-top: 76px; }
 /* Signed in: the story/marketing sections step aside for the real sheet — just the player's own info */
 .is-signed-in #sheetnav, .is-signed-in .nav, .is-signed-in .btn--early,
 .is-signed-in .hero, .is-signed-in .spec, .is-signed-in .how, .is-signed-in .interlude,
-.is-signed-in .compete, .is-signed-in .manual, .is-signed-in .heroes, .is-signed-in .tracker, .is-signed-in .cta {
+.is-signed-in .compete, .is-signed-in .trymap, .is-signed-in .manual, .is-signed-in .heroes, .is-signed-in .tracker, .is-signed-in .cta {
   display: none !important;
 }
 #accountBtn.is-chip { gap: 9px; padding: 0 14px; }
@@ -865,6 +865,14 @@ section[id] { scroll-margin-top: 76px; }
 .auth__tabs button { min-height: 42px; border-radius: 4px; font-weight: 600; font-size: 14px; color: var(--muted); transition: background-color 0.25s, color 0.25s; }
 .auth__tabs button:hover { color: var(--text); }
 .auth__tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); }
+.auth__oauth { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.oauth-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid var(--hair-2); border-radius: var(--r); background: rgba(234, 234, 236, 0.04); font-weight: 600; font-size: 14.5px; color: var(--text); transition: background-color 0.25s, border-color 0.25s; }
+.oauth-btn .ico { width: 18px; height: 18px; }
+.oauth-btn:hover:not(:disabled) { background: rgba(234, 234, 236, 0.09); border-color: rgba(234, 234, 236, 0.38); }
+.oauth-btn:disabled { opacity: 0.6; cursor: progress; }
+.auth__or { display: flex; align-items: center; gap: 12px; margin: -2px 0; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint-2); }
+.auth__or::before, .auth__or::after { content: ""; flex: 1; height: 1px; background: var(--hair-2); }
+@media (max-width: 380px) { .auth__oauth { grid-template-columns: 1fr; } }
 .auth__form { display: grid; gap: 14px; }
 .auth__form[hidden], .fld[hidden], .auth__done[hidden] { display: none; }
 .fld { display: grid; gap: 8px; }
@@ -1075,6 +1083,7 @@ body[data-chapter]:not([data-chapter="0"]) .companion { opacity: 1; transform: n
 .acct__hp-msg[hidden] { display: none; }
 .acct__hp-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .acct__hp-btn { flex: 1; }
+.acct__hp-btn[hidden] { display: none; }   /* .btn sets display, which would otherwise beat [hidden] and show Fortify on rival hexes and Bounty on your own */
 .acct__hp-hint { margin-top: -6px; font-size: 12.5px; color: var(--muted); }
 
 /* Activity card: real-data GitHub-style calendar (month/year) + share */
@@ -1093,6 +1102,18 @@ body[data-chapter]:not([data-chapter="0"]) .companion { opacity: 1; transform: n
 .acct__activity-export .gbtn { flex: 1; min-width: 180px; }
 .acct__activity-note { font-size: 12.5px; color: var(--muted); }
 .acct__activity-note[hidden] { display: none; }
+
+/* Hex panel messages + the public live-map demo */
+.acct__hp-msg[data-kind="ok"] { color: var(--accent); }
+.acct__hp-strike { text-align: left; min-height: 0; padding: 4px 0; color: var(--amber); text-decoration-color: rgba(232, 194, 60, 0.4); }
+.acct__hp-strike[hidden] { display: none; }
+.acct__demo { position: absolute; left: 50%; top: 8px; z-index: 3; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; max-width: calc(100% - 120px); padding: 5px 12px; border-radius: 999px; background: rgba(232, 194, 60, 0.94); color: #12160A; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; pointer-events: none; }
+.acct__demo strong { font-weight: 700; letter-spacing: 0.14em; }
+.acct__demo span { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) { .acct__demo span { display: none; } .acct__demo::after { content: "demo coins"; } }
+.trymap__intro { display: grid; gap: 28px; max-width: 800px; margin-bottom: clamp(28px, 4vw, 48px); }
+.trymap__map .acct__gl { height: clamp(400px, 58vw, 640px); }
+.trymap__foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; font-size: 13px; color: var(--muted); }
 
 /* ───────── Reduced motion ───────── */
 @media (prefers-reduced-motion: reduce) {

@@ -44,6 +44,8 @@
     <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5 20V11a7 7 0 0 1 14 0v9l-2.5-2-2.3 2-2.2-2-2.2 2-2.3-2z"/><circle cx="9.6" cy="11" r=".9" fill="currentColor"/><circle cx="14.4" cy="11" r=".9" fill="currentColor"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6z"/><path d="M9.5 11.8h5v3.9h-5zM10.4 11.8v-1.1a1.6 1.6 0 0 1 3.2 0v1.1"/></symbol>
     <symbol id="i-hex" viewBox="0 0 24 24"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/></symbol>
+    <symbol id="i-google" viewBox="0 0 48 48"><path fill="#EA4335" stroke="none" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" stroke="none" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" stroke="none" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" stroke="none" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3"/></symbol>
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.8" fill="currentColor" stroke="none"/></symbol>
@@ -78,6 +80,7 @@
   <nav class="nav" aria-label="Primary">
     <a href="#how">How it works</a>
     <a href="#compete">Compete</a>
+    <a href="#try">Live map</a>
     <a href="#heroes">Heroes</a>
     <a href="#tracker">Tracker</a>
   </nav>
@@ -384,6 +387,19 @@
     </div>
   </section>
 
+  <!-- ───────── Live map demo: the same map signed-in players get, on a fake world (js/hexmap.js) ───────── -->
+  <section class="trymap section" id="try" aria-labelledby="tryTitle">
+    <header class="trymap__intro">
+      <p class="sec-label"><span class="sec-label__no">Live map</span><span>A demo world &middot; nothing is saved</span></p>
+      <h2 class="h2" id="tryTitle">The whole region, on a real map.</h2>
+      <p class="lede">
+        This is the map you get with a ZoneRuns account, running on a made-up world around Ljubljana. <b>Zoom out</b> to see land held across a hundred kilometres, flip between all your runs and your last claim, <b>fortify</b> one of your teal hexes, or <b>put a bounty</b> on a rival&rsquo;s.
+      </p>
+    </header>
+    <div class="trymap__map" id="demoMap"><p class="acct__loading">Loading the map&hellip;</p></div>
+    <p class="trymap__foot"><button class="textbtn" id="demoReset" type="button">Reset demo</button><span>Sign in and the same map shows your own runs and your real hexes.</span></p>
+  </section>
+
   <section class="interlude" aria-label="Story interlude">
     <p class="interlude__time">Next morning, 07:15</p>
     <p class="interlude__line">You barely slept. You read the rules again.</p>
@@ -630,12 +646,18 @@
     <button class="auth__close" id="authClose" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
     <p class="sec-label"><span class="sec-label__no">Account</span><span id="authTag">Sign in</span></p>
     <h2 class="auth__title" id="authTitle">Welcome back.</h2>
-    <p class="auth__sub" id="authSub">Use the same email and password as the ZoneRuns app to see your coins, hero and territory.</p>
+    <p class="auth__sub" id="authSub">Use the same account as the ZoneRuns app &mdash; Google, Apple, or email and password &mdash; to see your coins, hero and territory.</p>
 
     <div class="auth__tabs" role="tablist" aria-label="Sign in or create an account">
       <button type="button" role="tab" id="tabIn" aria-selected="true">Sign in</button>
       <button type="button" role="tab" id="tabUp" aria-selected="false" tabindex="-1">Create account</button>
     </div>
+
+    <div class="auth__oauth" id="authOauth">
+      <button class="oauth-btn" type="button" data-oauth="google"><svg class="ico" aria-hidden="true"><use href="#i-google"/></svg>Google</button>
+      <button class="oauth-btn" type="button" data-oauth="apple"><svg class="ico" aria-hidden="true"><use href="#i-apple"/></svg>Apple</button>
+    </div>
+    <p class="auth__or" aria-hidden="true"><span>or with email</span></p>
 
     <form class="auth__form" id="authForm" novalidate>
       <label class="fld" id="rowUser" hidden><span>Username</span>
@@ -653,12 +675,13 @@
       <p>We sent a confirmation link to <b id="authDoneEmail"></b>. Open it, then come back and sign in.</p>
     </div>
 
-    <p class="auth__fine">Your password goes straight to Supabase Auth &mdash; this site never stores it. Same account as the app.</p>
+    <p class="auth__fine">Google, Apple and email sign-in all go straight to Supabase Auth &mdash; this site never sees or stores your password. Same account as the app.</p>
   </div>
 </dialog>
 
 <script src="js/config.js"></script>
 <script src="js/main.js" defer></script>
+<script src="js/hexmap.js" defer></script>
 <script src="js/account.js" defer></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>
