@@ -1,5 +1,5 @@
 /* ZoneRuns landing page
- * No dependencies. Sections: helpers → map art → hero scene → phone → compete board → heroes → misc.
+ * No dependencies. Sections: helpers → map art → phone → compete board → heroes → misc.
  * Game rules mirrored from the app's Supabase migrations (see README notes in the repo):
  *   - flat-top hex lattice, a claim covers every hex the closed loop touches
  *   - new hexes start at level 2 (3 at night), enemy hit = -1, finishing hit = neutral (+ bounty)
@@ -9,7 +9,8 @@
   'use strict';
 
   /* ───────────── Config ───────────── */
-  // Paste store URLs here when they exist; the buttons in the CTA section switch on automatically.
+  // Paste store URLs here when they exist; the install links in the hero and the CTA switch on automatically.
+  // The QR codes (assets/qr-ios.svg, assets/qr-android.svg) are drawn from these URLs: redraw them when a URL changes.
   const STORE_LINKS = {
     ios: 'https://testflight.apple.com/join/kqBagd6u',
     android: 'https://expo.dev/accounts/filip90/projects/Runner/builds/4c8745ba-18cb-4125-be3e-936114dafa60',
@@ -25,7 +26,6 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const easeInOut = (t) => 0.5 - Math.cos(Math.PI * clamp(t, 0, 1)) / 2;
-  const easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
   const svgEl = (name, attrs = {}, parent) => {
     const el = document.createElementNS(SVG_NS, name);
@@ -98,7 +98,7 @@
   };
 
   /* ───────────── Route (smooth loop) ───────────── */
-  // A block-following loop in hero space (720×760): straight-ish street runs, rounded corners,
+  // A block-following loop in a 720×760 space: straight-ish street runs, rounded corners,
   // a little GPS wobble. Start and finish are ~12 units apart (≈ 15 m, well inside the 40 m gate).
   const ROUTE = (() => {
     const corners = [
@@ -310,7 +310,7 @@
     return g;
   };
 
-  /* ───────────── Scene: one run on a lattice (used by hero, phone, card) ───────────── */
+  /* ───────────── Scene: one run on a lattice (used by phone, card) ───────────── */
   const sizeLabel = (R) => (R * 0.34).toFixed(1);
 
   const makeScene = (svg, { W, H, s = 1, tx = 0, ty = 0, seed = 1, basemap = true, labels = true, lattice = true }) => {
@@ -372,143 +372,6 @@
     const off = scene.len * (1 - clamp(p, 0, 1));
     scene.route.style.strokeDashoffset = off;
     scene.glow.style.strokeDashoffset = off;
-  };
-
-  /* ───────────── Hero ───────────── */
-  const initHero = () => {
-    const svg = $('#plateMap');
-    const plate = $('#plate');
-    if (!svg || !plate) return;
-
-    const scene = makeScene(svg, { W: 720, H: 760, seed: 7 });
-    const { cells, claim, curve } = scene;
-    const startPt = curve.samples[0];
-
-    // neighbours: a rival to the east, a clan to the west (never on top of the claim)
-    const rnd = rng(21);
-    const inEllipse = (c, cx, cy, rx, ry) => ((c.cx - cx) / rx) ** 2 + ((c.cy - cy) / ry) ** 2 <= 1;
-    cells.forEach((c, key) => {
-      if (claim.claimed.has(key)) return;
-      if (inEllipse(c, 668, 250, 110, 150) || inEllipse(c, 650, 640, 105, 120)) {
-        setOwner(scene, c, 'rival', 1 + Math.floor(rnd() * 4)); c.state = -1;
-      } else if (inEllipse(c, 92, 430, 62, 118)) {
-        setOwner(scene, c, 'clan', 2 + Math.floor(rnd() * 4)); c.state = -2;
-      }
-    });
-
-    // layers above the lattice
-    const routeGroup = svgEl('g', {}, svg);
-    scene.svg = routeGroup; // route layers append here so they can fade together
-    addRouteLayers(scene);
-    routeGroup.appendChild(scene.runnerGroup);
-    svgEl('text', { class: 'start-label', x: startPt[0] + 14, y: startPt[1] + 22 }, routeGroup).textContent = 'START';
-
-    // rival strike path (drawn with pathLength=1)
-    const strike = buildCurve([[740, 408], [676, 396], [616, 388], [560, 372], [524, 356]], 24);
-    const strikePath = svgEl('path', { class: 'route-rival', d: strike.d, pathLength: 1, opacity: 0 }, routeGroup);
-    strikePath.style.strokeDashoffset = 1;
-    const strikeHexes = [];
-    {
-      const seen = new Set();
-      strike.samples.forEach(([x, y], i) => {
-        const [q, r] = pixelToHex(x, y, scene.R, scene.ox, scene.oy);
-        const key = `${q},${r}`;
-        if (!seen.has(key) && claim.claimed.has(key)) { seen.add(key); strikeHexes.push({ key, at: i / (strike.samples.length - 1) }); }
-      });
-    }
-
-    // capture order: rippling outward from the start
-    const order = [...claim.claimed]
-      .filter((k) => cells.has(k))
-      .map((k) => ({ k, d: Math.hypot(cells.get(k).cx - startPt[0], cells.get(k).cy - startPt[1]) }))
-      .sort((a, b) => a.d - b.d)
-      .map((o) => o.k);
-    const claimedCount = order.length;
-
-    // DOM refs
-    const hud = $('#hud'), hKm = $('#hKm'), hTime = $('#hTime'), hHex = $('#hHex');
-    const pill = $('#hPill'), pillText = $('#hPillText');
-    const banner = $('#hBanner'), toast = $('#hToast'), claimedOut = $('#hClaimed');
-
-    // timeline (ms)
-    const CYCLE = 15500, T_RUN = 6000, T_CLAIM = 6500, STEP = 15, T_TOAST = 7300;
-    const T_ATTACK = 9800, T_ATTACK_LEN = 900, T_HUD_OFF = 9600, T_BANNER = 10300, T_FADE = 14600;
-    const last = { km: '', time: '', hex: '', ready: null, claimed: '', text: '' };
-    const attackedKeys = new Set();
-
-    const render = (t) => {
-      // run phase
-      const p = t < T_RUN ? easeInOut(t / T_RUN) : 1;
-      const idx = indexAtProgress(curve, p);
-      setRouteProgress(scene, p);
-      moveRunner(scene, p);
-      scene.runnerGroup.style.opacity = t < T_RUN + 200 ? 1 : 0;
-
-      const km = (p * RUN_KM).toFixed(2), time = fmtTime(p * RUN_KM * PACE_S), hex = String(claim.crossedAt[idx]);
-      if (km !== last.km) { hKm.textContent = km; last.km = km; }
-      if (time !== last.time) { hTime.textContent = time; last.time = time; }
-      if (hex !== last.hex) { hHex.textContent = hex; last.hex = hex; }
-
-      const ready = p >= claim.readyP;
-      if (ready !== last.ready) {
-        pill.classList.toggle('is-ready', ready);
-        pillText.textContent = ready ? 'Loop closed — stop to claim territory!' : 'Run back toward your start to close the loop';
-        pill.querySelector('use').setAttribute('href', ready ? '#i-check' : '#i-link');
-        last.ready = ready;
-      }
-
-      // capture ripple
-      const fading = t >= T_FADE;
-      order.forEach((k, i) => {
-        const c = cells.get(k);
-        const want = !fading && t >= T_CLAIM + i * STEP ? (attackedKeys.has(k) ? 2 : 1) : 0;
-        if (want === c.state) return;
-        if (want === 0) { setOwner(scene, c, null, 0); }
-        else {
-          setOwner(scene, c, 'mine', want === 2 ? 1 : 2);
-          if (c.state === 0) { c.el.classList.remove('pop'); void c.el.getBoundingClientRect(); c.el.classList.add('pop'); }
-          if (c.state === 1 && want === 2) { c.el.classList.remove('hit'); void c.el.getBoundingClientRect(); c.el.classList.add('hit'); }
-        }
-        c.state = want;
-      });
-
-      // rival strike
-      const ap = clamp((t - T_ATTACK) / T_ATTACK_LEN, 0, 1);
-      strikePath.style.strokeDashoffset = 1 - ap;
-      strikePath.style.opacity = t >= T_ATTACK && !fading ? 1 : 0;
-      strikeHexes.forEach((h) => {
-        if (t >= T_ATTACK && ap >= h.at && !fading) attackedKeys.add(h.key);
-        if (t < T_ATTACK - 200 || fading) attackedKeys.delete(h.key);
-      });
-
-      // overlays
-      hud.classList.toggle('is-off', t >= T_HUD_OFF);
-      banner.classList.toggle('is-in', t >= T_BANNER && t < T_FADE);
-      toast.classList.toggle('is-in', t >= T_TOAST && t < T_FADE);
-      const n = String(Math.round(claimedCount * easeOut((t - T_TOAST) / 900)));
-      if (n !== last.claimed) { claimedOut.textContent = n; last.claimed = n; }
-      routeGroup.style.opacity = fading ? 1 - (t - T_FADE) / (CYCLE - T_FADE) : 1;
-      if (t < 100) routeGroup.style.opacity = 1;
-    };
-
-    // ?t=<ms> freezes the animation at that moment (handy for screenshots and the social card)
-    const forced = new URLSearchParams(location.search).get('t');
-    if (forced !== null) { attackedKeys.clear(); for (let k = 0; k <= Number(forced); k += 100) render(k); render(Number(forced)); return; }
-    if (reduceMotion) { render(T_ATTACK - 300); hud.classList.remove('is-off'); return; }
-
-    let elapsed = 0, lastNow = 0, raf = 0, running = false;
-    const frame = (now) => {
-      elapsed += Math.min(now - lastNow, 50);
-      lastNow = now;
-      render(elapsed % CYCLE);
-      raf = requestAnimationFrame(frame);
-    };
-    const start = () => { if (running) return; running = true; lastNow = performance.now(); raf = requestAnimationFrame(frame); };
-    const stop = () => { running = false; cancelAnimationFrame(raf); };
-    render(0);
-    new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop()), { threshold: 0.12 }).observe(plate);
-    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : plateVisible() && start()));
-    const plateVisible = () => { const r = plate.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
   };
 
   /* ───────────── Phone (How it works) ───────────── */
@@ -1002,9 +865,9 @@
       el.removeAttribute('aria-disabled'); el.classList.add('is-live');
       el.querySelector('.store__v').textContent = text;
     };
-    wire($('#storeIos'), STORE_LINKS.ios, 'Join on TestFlight');
-    wire($('#storeAndroid'), STORE_LINKS.android, 'Get the Android build');
-    $$('.store[aria-disabled="true"]').forEach((el) => el.addEventListener('click', (e) => e.preventDefault()));
+    $$('[data-store="ios"]').forEach((el) => wire(el, STORE_LINKS.ios, 'Join on TestFlight'));
+    $$('[data-store="android"]').forEach((el) => wire(el, STORE_LINKS.android, 'Get the Android build'));
+    $$('[data-store][aria-disabled="true"]').forEach((el) => el.addEventListener('click', (e) => e.preventDefault()));
   };
 
 
@@ -1163,7 +1026,6 @@
     const world = initContours();
     initSplit();
     initStory(world);
-    initHero();
     initPhone();
     initBoard();
     initHeroes();

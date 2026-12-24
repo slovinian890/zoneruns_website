@@ -138,49 +138,25 @@
       </dl>
     </div>
 
-    <figure class="plate-wrap">
-      <div class="plate" id="plate">
-        <svg class="plate__map" id="plateMap" viewBox="0 0 720 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
-
-        <div class="plate__ticks plate__ticks--x" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
-        <div class="plate__ticks plate__ticks--y" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
-
-        <div class="plate__hud" id="hud" aria-hidden="true">
-          <div class="statbar glass">
-            <div class="stat"><b id="hKm">0.00</b><span>km</span></div>
-            <div class="stat"><b id="hTime">0:00</b><span>time</span></div>
-            <div class="stat"><b>5:24</b><span>pace/km</span></div>
-            <div class="stat"><b id="hHex">0</b><span>tiles</span></div>
-          </div>
-          <div class="pill" id="hPill">
-            <svg class="ico" aria-hidden="true"><use href="#i-link"/></svg>
-            <span id="hPillText">Run back toward your start to close the loop</span>
-          </div>
-        </div>
-
-        <div class="banner glass" id="hBanner" aria-hidden="true">
-          <span class="banner__icon"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg></span>
-          <span class="banner__text">
-            <b>Under attack!</b>
-            <span>mia_runs just took 9,700&nbsp;m² from you — and they're not stopping!</span>
-          </span>
-          <svg class="ico banner__x" aria-hidden="true"><use href="#i-x"/></svg>
-        </div>
-
-        <div class="toast glass" id="hToast" aria-hidden="true">
-          <span class="toast__num" id="hClaimed">0</span>
-          <span class="toast__lbl">tiles<br>claimed</span>
-          <span class="toast__coin"><svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg>+1 coin</span>
-        </div>
-      </div>
-      <figcaption class="figcap">
-        <span class="figcap__t"><b>Fig. 01</b><i>Loop closes. Tiles flip. A rival hits back.</i></span>
-        <span class="scale" aria-hidden="true">
-          <span class="scalebar"><em>0</em><em>100</em><em>200 m</em></span>
-          <svg class="north" viewBox="0 0 18 32"><text x="9" y="8" text-anchor="middle" font-size="9" font-family="IBM Plex Mono, monospace" fill="currentColor">N</text><path d="M9 12 L15 30 L9 25.5 L3 30Z" fill="currentColor"/></svg>
+    <div class="getapp" role="group" aria-labelledby="getAppTitle">
+      <p class="getapp__title" id="getAppTitle"><span class="getapp__scan">Scan to install</span><span class="getapp__tap">Tap to install</span></p>
+      <a class="getapp__card" data-store="ios" href="#early-access" aria-disabled="true">
+        <img class="getapp__qr" src="assets/qr-ios.svg" width="240" height="240" alt="QR code linking to the ZoneRuns TestFlight invite">
+        <svg class="getapp__icon ico" aria-hidden="true"><use href="#i-apple"/></svg>
+        <span class="store__body">
+          <span class="store__k">iPhone</span>
+          <span class="store__v">TestFlight · soon</span>
         </span>
-      </figcaption>
-    </figure>
+      </a>
+      <a class="getapp__card" data-store="android" href="#early-access" aria-disabled="true">
+        <img class="getapp__qr" src="assets/qr-android.svg" width="240" height="240" alt="QR code linking to the ZoneRuns Android early build">
+        <svg class="getapp__icon ico" aria-hidden="true"><use href="#i-android"/></svg>
+        <span class="store__body">
+          <span class="store__k">Android</span>
+          <span class="store__v">Google Play · soon</span>
+        </span>
+      </a>
+    </div>
     </div>
   </section>
 
@@ -593,7 +569,7 @@
       </p>
       <div class="cta__buttons">
         <div class="install">
-          <a class="store" id="storeIos" href="#early-access" aria-disabled="true">
+          <a class="store" data-store="ios" href="#early-access" aria-disabled="true">
             <svg class="store__icon ico" aria-hidden="true"><use href="#i-apple"/></svg>
             <span class="store__body">
               <span class="store__k">iPhone</span>
@@ -606,7 +582,7 @@
           </figure>
         </div>
         <div class="install">
-          <a class="store" id="storeAndroid" href="#early-access" aria-disabled="true">
+          <a class="store" data-store="android" href="#early-access" aria-disabled="true">
             <svg class="store__icon ico" aria-hidden="true"><use href="#i-android"/></svg>
             <span class="store__body">
               <span class="store__k">Android</span>
