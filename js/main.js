@@ -717,9 +717,9 @@
 
     const describe = (h) => {
       const pos = `${String.fromCharCode(65 + h.cc)}${h.rr + 1}`;
-      if (!h.owner) return `Hex ${pos}, unoccupied`;
-      const who = h.owner === 'mine' ? 'your hex' : h.owner === 'rival' ? 'rival hex' : 'clan hex';
-      return `Hex ${pos}, ${who}, defense level ${h.level} of ${MAX_LEVEL}${h.bounty ? `, bounty ${h.bounty} coins` : ''}`;
+      if (!h.owner) return `Tile ${pos}, unoccupied`;
+      const who = h.owner === 'mine' ? 'your tile' : h.owner === 'rival' ? 'rival tile' : 'clan tile';
+      return `Tile ${pos}, ${who}, defense level ${h.level} of ${MAX_LEVEL}${h.bounty ? `, bounty ${h.bounty} coins` : ''}`;
     };
 
     function paint(h) {
@@ -759,25 +759,25 @@
     const renderSheet = () => {
       const h = selected;
       if (!h) {
-        sheetEl.innerHTML = `<div class="hs__head">${icon('hex')}<h3>No hex selected</h3></div>
-          <div class="hs__body"><p class="hs__empty">Tap any hex on the board. This panel is the same action sheet the app opens in Compete mode.</p></div>`;
+        sheetEl.innerHTML = `<div class="hs__head">${icon('hex')}<h3>No tile selected</h3></div>
+          <div class="hs__body"><p class="hs__empty">Pick any tile on the board. This panel is the same action sheet the app opens in Compete mode.</p></div>`;
         return;
       }
-      const title = !h.owner ? 'Unoccupied hex' : h.owner === 'mine' ? 'Your hex' : h.owner === 'clan' ? 'Clan Night Owls' : 'Hex @mia_runs';
+      const title = !h.owner ? 'Unoccupied tile' : h.owner === 'mine' ? 'Your tile' : h.owner === 'clan' ? 'Clan Night Owls' : 'Tile @mia_runs';
       let body = '';
       if (!h.owner) {
-        body = `<p class="hs__empty">This hex is unoccupied. Run across it during a run to capture it.</p>`;
+        body = `<p class="hs__empty">This tile is unoccupied. Run across it during a run to capture it.</p>`;
       } else {
-        body += h.owner === 'clan' ? `<p class="hs__sub">Last captured by: @theo.r — any clan member can fortify this hex.</p>` : '';
+        body += h.owner === 'clan' ? `<p class="hs__sub">Last captured by: @theo.r — any clan member can fortify this tile.</p>` : '';
         body += `<div class="hs__level">Defense level ${h.level}/${MAX_LEVEL}${pips(h)}</div>`;
-        if (h.bounty > 0 && h.owner !== 'mine') body += `<div class="hs__note">${icon('bounty')}<span>Total bounty on this hex: ${fmt(h.bounty)} coins</span></div>`;
+        if (h.bounty > 0 && h.owner !== 'mine') body += `<div class="hs__note">${icon('bounty')}<span>Total bounty on this tile: ${fmt(h.bounty)} coins</span></div>`;
         if (h.owner !== 'mine' && h.mine > 0) body += `<p class="hs__sub">Your bounty share: ${fmt(h.mine)} coins · <button class="textbtn" type="button" id="cancelBounty" style="min-height:0;padding:0;text-transform:none">Cancel</button></p>`;
         body += `<p class="hs__coins">${icon('coin')}${fmt(coins)} coins available</p>`;
         if (h.owner === 'mine') {
           const cost = FORTIFY_COST[h.max + 1];
           body += cost
             ? `<button class="btn btn--primary hs__btn" type="button" id="fortify" ${coins < cost ? 'disabled' : ''}>${icon('shield')}Fortify to level ${h.max + 1} — ${fmt(cost)} coins</button>`
-            : `<p class="hs__done">Hex is fully fortified (${MAX_LEVEL}/${MAX_LEVEL})</p>`;
+            : `<p class="hs__done">Tile is fully fortified (${MAX_LEVEL}/${MAX_LEVEL})</p>`;
         } else {
           body += `<button class="btn btn--primary hs__btn" type="button" id="setBounty" ${coins < BOUNTY_STEP ? 'disabled' : ''}>${icon('bounty')}Set bounty · ${BOUNTY_STEP} coins</button>`;
         }
@@ -796,7 +796,7 @@
         if (coins < BOUNTY_STEP) return;
         setCoins(coins - BOUNTY_STEP); h.bounty += BOUNTY_STEP; h.mine += BOUNTY_STEP;
         paint(h);
-        say(`Bounty placed. <span class="gold">${fmt(h.bounty)} coins</span> now ride on this hex — paid in full to whoever lands the finishing hit.`);
+        say(`Bounty placed. <span class="gold">${fmt(h.bounty)} coins</span> now ride on this tile — paid in full to whoever lands the finishing hit.`);
         sync();
       });
       $('#cancelBounty', sheetEl)?.addEventListener('click', () => {
@@ -835,19 +835,19 @@
         const lv = night ? 3 : 2;
         Object.assign(h, { owner: 'mine', level: lv, max: lv });
         paint(h); pulse(h, 'pop');
-        say(`<span class="ok">Captured.</span> The hex starts at level <b>${lv}</b>${night ? ' — night runs get +1.' : '. Run it at night (21:00–06:00) and it would start at 3.'}`);
+        say(`<span class="ok">Captured.</span> The tile starts at level <b>${lv}</b>${night ? ' — night runs get +1.' : '. Run it at night (21:00–06:00) and it would start at 3.'}`);
       } else if (h.owner === 'mine') {
         if (h.level >= h.max) say(`Already at full defense (${h.level}/${h.max}). Nothing to heal.`);
-        else { const from = h.level; h.level = h.max; paint(h); pulse(h, 'pop'); say(`<span class="ok">Healed.</span> Level ${from} → <b>${h.level}</b>, back to this hex's ceiling.`); }
+        else { const from = h.level; h.level = h.max; paint(h); pulse(h, 'pop'); say(`<span class="ok">Healed.</span> Level ${from} → <b>${h.level}</b>, back to this tile's ceiling.`); }
       } else if (h.level > 1) {
         h.level -= 1; paint(h); pulse(h, 'hit');
-        say(`<span class="bad">Hit.</span> Knocked down to level <b>${h.level}</b>. Ownership doesn't change until a hex is hit at level 1.`);
+        say(`<span class="bad">Hit.</span> Knocked down to level <b>${h.level}</b>. Ownership doesn't change until a tile is hit at level 1.`);
       } else {
         const paid = h.bounty, mineShare = h.mine;
         h.owner = null; h.level = 0; h.max = 0; h.bounty = 0; h.mine = 0;
         if (paid) setCoins(coins + paid);
         paint(h); pulse(h, 'pop');
-        say(`<span class="ok">Finishing hit.</span> The hex goes <b>neutral</b>${paid ? ` and the escrowed bounty pays out: <span class="gold">+${fmt(paid)} coins</span>${mineShare ? ' (including your own, so you just got it back).' : '.'}` : '. Run across it again to claim it for yourself.'}`);
+        say(`<span class="ok">Finishing hit.</span> The tile goes <b>neutral</b>${paid ? ` and the escrowed bounty pays out: <span class="gold">+${fmt(paid)} coins</span>${mineShare ? ' (including your own, so you just got it back).' : '.'}` : '. Run across it again to claim it for yourself.'}`);
       }
       sync();
     });
@@ -855,11 +855,11 @@
     $('#nightToggle').addEventListener('change', (e) => {
       night = e.target.checked;
       $('#board').classList.toggle('is-night', night);
-      say(night ? 'Night run on. Hexes captured from neutral ground now start at <b>level 3</b>.' : 'Day run. New hexes start at level 2.');
+      say(night ? 'Night run on. Tiles captured from neutral ground now start at <b>level 3</b>.' : 'Day run. New tiles start at level 2.');
     });
     $('#boardReset').addEventListener('click', () => {
       selected = null; night = false; $('#nightToggle').checked = false; $('#board').classList.remove('is-night');
-      build(); setCoins(START_COINS); say('Board reset. Pick a hex to start.'); sync();
+      build(); setCoins(START_COINS); say('Board reset. Pick a tile to start.'); sync();
     });
 
     build(); setCoins(START_COINS); sync();

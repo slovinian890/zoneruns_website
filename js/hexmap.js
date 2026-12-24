@@ -1,10 +1,8 @@
 /* ZoneRuns web — the interactive hex map (MapLibre + OpenFreeMap, the app's own stack and style).
  *
- * One map card, two backends:
- *   - the signed-in account sheet (js/account.js) hands it the real Supabase client, so the hexes, fortify and
- *     bounty buttons talk to the app's own database;
- *   - the public "Live map" demo on the landing page hands it a fake in-memory world (makeDemo, below) that
- *     answers the very same function calls, so anyone can try it without an account and nothing is ever saved.
+ * The public "Live map" demo on the landing page. It runs on a fake in-memory world (makeDemo, below) that answers
+ * the same function calls as the database, so anyone can try it without an account and nothing is ever saved.
+ * The signed-in map is js/app/map.js.
  *
  * Everything that originates in the database is rendered with textContent, never innerHTML.
  */
@@ -187,10 +185,10 @@
   /* The database reports business failures ("not enough coins", "not an enemy hex") as a normal 200 reply with
      {success:false, reason}. Treat that as a failure instead of showing success and moving coins on screen. */
   const REASONS = {
-    not_owner: 'This hex isn’t yours.', max_level: 'This hex is already fully fortified.', not_claimed: 'Nobody owns this hex yet.',
-    insufficient_coins: 'You don’t have enough coins.', invalid_target: 'You can only place a bounty on hexes claimed by opponents.',
-    amount_too_small: 'The amount is too small for the number of hexes selected.', invalid_hex_count: 'That’s not a valid number of hexes.',
-    no_bounty: 'You don’t have a bounty on this hex.', not_authenticated: 'Please sign in again.',
+    not_owner: 'This tile isn’t yours.', max_level: 'This tile is already fully fortified.', not_claimed: 'Nobody owns this tile yet.',
+    insufficient_coins: 'You don’t have enough coins.', invalid_target: 'You can only place a bounty on tiles claimed by opponents.',
+    amount_too_small: 'The amount is too small for the number of tiles selected.', invalid_hex_count: 'That’s not a valid number of tiles.',
+    no_bounty: 'You don’t have a bounty on this tile.', not_authenticated: 'Please sign in again.',
   };
   const rpcResult = async (client, name, args) => {
     const { data, error } = await client.rpc(name, args);
@@ -221,7 +219,7 @@
     const mv = { kind: startView, title: '', sub: '', mine: 0 };
 
     /* ── elements ── */
-    const glEl = h('div', { class: 'acct__gl', role: 'region', 'aria-label': 'Interactive map of your hexes' });
+    const glEl = h('div', { class: 'acct__gl', role: 'region', 'aria-label': 'Interactive map of your tiles' });
     const zIn = h('button', { type: 'button', 'aria-label': 'Zoom in', text: '+' }), zOut = h('button', { type: 'button', 'aria-label': 'Zoom out', text: '−' });
     const note = h('p', { class: 'acct__map-note', hidden: true }), capB = h('b'), capS = h('span');
     const hpTitle = h('b'), hpSub = h('span');
@@ -230,7 +228,7 @@
     const hpCancel = h('button', { type: 'button', class: 'textbtn', hidden: true, text: 'Cancel my bounty' });
     const hpFortify = h('button', { type: 'button', class: 'btn btn--primary btn--sm acct__hp-btn', hidden: true }, icon('shield'), 'Fortify');
     const hpStrike = h('button', { type: 'button', class: 'textbtn acct__hp-strike', hidden: true });
-    const hpClose = h('button', { type: 'button', class: 'acct__hp-close', 'aria-label': 'Close hex info', text: '×' });
+    const hpClose = h('button', { type: 'button', class: 'acct__hp-close', 'aria-label': 'Close tile info', text: '×' });
     const hexPanel = h('div', { class: 'acct__hexpanel', hidden: true },
       h('div', { class: 'acct__hp-head' }, h('div', {}, hpTitle, hpSub), hpClose),
       hpMsg,
@@ -240,7 +238,7 @@
     const mapHost = h('div', { class: 'acct__map' }, h('div', { class: 'acct__mapview' }, glEl, h('div', { class: 'acct__zoom' }, zIn, zOut), demoTag, hexPanel), note, h('p', { class: 'acct__map-cap' }, capB, capS));
     const segBtns = {};
     views.forEach((k) => { segBtns[k] = h('button', { type: 'button', 'aria-pressed': String(k === startView), text: VIEW_LABEL[k] }); });
-    const hint = h('p', { class: 'acct__hp-hint', text: 'Tap a hex: fortify your own, or put a bounty on someone else’s. Zoom out to see the whole region.' });
+    const hint = h('p', { class: 'acct__hp-hint', text: 'Click a tile: fortify your own, or put a bounty on someone else’s. Zoom out to see the whole region.' });
     const el = h('article', { class: 'acct__card' },
       h('header', { class: 'acct__card-head' }, h('span', { text: 'Map' }), h('div', { class: 'seg', role: 'group', 'aria-label': 'Map view' }, Object.values(segBtns))),
       mapHost,
@@ -257,7 +255,7 @@
     paintWallet();
 
     /* ── hex panel ── */
-    const ownerLabel = (k) => (k === 'm' ? 'Your hex' : k === 'c' ? 'Clan hex' : 'Rival hex');
+    const ownerLabel = (k) => (k === 'm' ? 'Your tile' : k === 'c' ? 'Clan tile' : 'Rival tile');
     const fortifyCost = (ml) => FORTIFY_COST[Math.min(MAX_LEVEL, ml) + 1];            // price of raising the CEILING one level
     const renderPanel = () => {
       if (!selected) { hexPanel.hidden = true; return; }
@@ -313,7 +311,7 @@
         selected.b += BOUNTY_STEP; selected.mb += BOUNTY_STEP;
         patchFeature(hc, hr, { b: selected.b, mb: selected.mb });
         await refreshWallet();
-        say(`Bounty placed: ${BOUNTY_STEP} coins on this hex.`, 'ok');
+        say(`Bounty placed: ${BOUNTY_STEP} coins on this tile.`, 'ok');
       } catch (err) { say(friendly(err)); }
       finally { busy = false; renderPanel(); }
     });
@@ -355,8 +353,8 @@
       if (res.event === 'cleared' || res.event === 'lost') {
         deselectHex();
         setViewNote(res.event === 'cleared'
-          ? `Demo: finishing hit! The hex went neutral${res.paid ? ` and the ${nf.format(res.paid)}-coin bounty was paid to you` : ' (no bounty on it)'}.`
-          : 'Demo: a rival landed the finishing hit — you lost that hex.');
+          ? `Demo: finishing hit! The tile went neutral${res.paid ? ` and the ${nf.format(res.paid)}-coin bounty was paid to you` : ' (no bounty on it)'}.`
+          : 'Demo: a rival landed the finishing hit — you lost that tile.');
         setTimeout(() => { if (viewNote.startsWith('Demo:')) setViewNote(''); }, 7000);
       } else if (res.event === 'hit') {
         selected.lv = res.level; patchFeature(hc, hr, { lv: res.level });
@@ -371,8 +369,8 @@
       const z = m.getZoom(), scale = 2 ** (z - APP_ZOOM);
       capB.textContent = mv.title;
       capS.textContent = [mv.sub,
-        loadingHexes ? 'loading hexes…' : mv.mine ? `${nf.format(mv.mine)} of your hexes in view` : 'none of your hexes in view',
-        z < TAP_Z ? 'zoom in to tap a hex' : '',
+        loadingHexes ? 'loading tiles…' : mv.mine ? `${nf.format(mv.mine)} of your tiles in view` : 'none of your tiles in view',
+        z < TAP_Z ? 'zoom in to click a tile' : '',
         Math.abs(z - APP_ZOOM) < 0.05 ? 'app scale' : `${scale < 1 ? scale.toFixed(2) : scale.toFixed(1)}× app scale`].filter(Boolean).join(' · ');
       zIn.disabled = z >= MAX_Z - 0.01; zOut.disabled = z <= MIN_Z + 0.01;
     };
@@ -393,12 +391,12 @@
           result = await fetchHexes(client, { south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() },
             { isStale, onPartial: (rows) => { if (!isStale()) showHexes(rows, m); } });
         } catch (e) {
-          if (!isStale()) { loadingHexes = false; updateCaption(m); setHexNote('Couldn’t load the hexes for this area. Pan the map to try again.'); }
+          if (!isStale()) { loadingHexes = false; updateCaption(m); setHexNote('Couldn’t load the tiles for this area. Pan the map to try again.'); }
           return;
         }
         if (!result || isStale()) return;
         loadingHexes = false;
-        setHexNote(result.partial ? 'That’s a lot of ground — showing part of it. Zoom in a little to see every hex.' : '');
+        setHexNote(result.partial ? 'That’s a lot of ground — showing part of it. Zoom in a little to see every tile.' : '');
         showHexes(result.rows, m);
         if (selected) {
           const match = currentFc.features.find((x) => x.properties.hc === selected.hc && x.properties.hr === selected.hr);
