@@ -28,7 +28,6 @@
 
 <div class="aurora" aria-hidden="true"></div>
 <div class="contours" id="contours" aria-hidden="true"></div>
-<div class="sky" aria-hidden="true"><i class="sky__dawn"></i><i class="sky__dusk"></i><i class="sky__night"></i><i class="sky__calm"></i></div>
 
 <!-- ───────── Icon sprite (stroke icons, 24×24) ───────── -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -71,11 +70,6 @@
 
 <a class="skip" href="#main">Skip to content</a>
 
-<aside class="companion" id="companion" aria-hidden="true" title="Your companion grows as you read">
-  <img id="compImg" alt="" width="52" height="52" src="assets/heroes/phoenix/tier-01.png">
-  <b id="compForm">01 / 15</b>
-</aside>
-
 <!-- ───────── Header ───────── -->
 <header class="site-header" id="siteHeader">
   <a class="brand" href="#top" aria-label="ZoneRuns — back to top">
@@ -84,26 +78,16 @@
   </a>
   <nav class="nav" aria-label="Primary">
     <a href="#how">How it works</a>
-    <a href="#compete">Compete</a>
-    <a href="#try">Live map</a>
+    <a href="#compete">Try it</a>
+    <a href="#manual">Tactics</a>
     <a href="#heroes">Heroes</a>
     <a href="#tracker">Tracker</a>
   </nav>
   <div class="header-actions">
     <button class="btn btn--sm btn--line" id="accountBtn" type="button" aria-haspopup="dialog" hidden>Sign in</button>
-    <a class="btn btn--sm btn--line btn--early" href="#early-access">Early access <svg class="ico ico--arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+    <a class="btn btn--sm btn--line btn--early" href="#early-access">Get the app <svg class="ico ico--arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
   </div>
 </header>
-
-<nav class="sheetnav" id="sheetnav" aria-label="Sheets">
-  <a href="#top" data-for="top"><span>Cover</span><i></i></a>
-  <a href="#how" data-for="how"><span>I · The Departure</span><i></i></a>
-  <a href="#compete" data-for="compete"><span>II · The Rivals</span><i></i></a>
-  <a href="#manual" data-for="manual"><span>III · The Arsenal</span><i></i></a>
-  <a href="#heroes" data-for="heroes"><span>IV · The Companion</span><i></i></a>
-  <a href="#tracker" data-for="tracker"><span>V · The Quiet Road</span><i></i></a>
-  <a href="#early-access" data-for="early-access"><span>VI · The Call</span><i></i></a>
-</nav>
 
 <main id="main">
 
@@ -122,24 +106,16 @@
         <span class="line"><span class="part">Take the</span> <span class="part">block<span class="stop" aria-hidden="true"></span></span></span>
       </h1>
       <p class="hero__lede">
-        Every street you&rsquo;ve ever run belongs to nobody. Close a loop and <b>the tiles inside become yours</b>&nbsp;&mdash; until someone else runs through them.
+        ZoneRuns turns your city into a map you can conquer. Run a loop and <b>every tile inside it is yours</b>, until someone else runs through it.
       </p>
       <div class="hero__cta">
-        <a class="btn btn--primary" href="#early-access">
-          Get early access
-          <svg class="ico ico--arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-        </a>
-        <a class="link-arrow" href="#how">Begin the story <svg class="ico" aria-hidden="true"><use href="#i-arrow-down"/></svg></a>
+        <a class="btn btn--primary" href="#how">See how it works <svg class="ico" aria-hidden="true"><use href="#i-arrow-down"/></svg></a>
+        <a class="link-arrow" href="#compete">Try a battle <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
       </div>
-      <dl class="hero__facts">
-        <div><dt>Platforms</dt><dd>iOS · Android</dd></div>
-        <div><dt>Datum</dt><dd>WGS 84</dd></div>
-        <div><dt>Cell</dt><dd>Tile, r 43.2 m</dd></div>
-      </dl>
     </div>
 
-    <div class="getapp" role="group" aria-labelledby="getAppTitle">
-      <p class="getapp__title" id="getAppTitle"><span class="getapp__scan">Scan to install</span><span class="getapp__tap">Tap to install</span></p>
+    <div class="getapp" role="group" aria-label="Install ZoneRuns">
+      <p class="getapp__title"><span class="getapp__scan">Scan to install</span><span class="getapp__tap">Tap to install</span></p>
       <a class="getapp__card" data-store="ios" href="#early-access" aria-disabled="true">
         <img class="getapp__qr" src="assets/qr-ios.svg" width="240" height="240" alt="QR code linking to the ZoneRuns TestFlight invite">
         <svg class="getapp__icon ico" aria-hidden="true"><use href="#i-apple"/></svg>
@@ -160,238 +136,75 @@
     </div>
   </section>
 
-  <!-- ───────── The rulebook in numbers ───────── -->
-  <section class="spec" aria-labelledby="specTitle">
-    <h2 class="sr-only" id="specTitle">The rulebook in numbers</h2>
-    <p class="spec__cap"><span><b>The laws</b>Constants of this world</span><span>Values from the shipped ruleset</span></p>
-    <div class="spec__grid">
-      <div class="spec__cell">
-        <p class="spec__label">Tile, flat to flat</p>
-        <p class="spec__num">75<small>m</small></p>
-        <p class="spec__desc">About a city block. The map is a grid of them.</p>
-      </div>
-      <div class="spec__cell">
-        <p class="spec__label">Close the loop</p>
-        <p class="spec__num">40<small>m</small></p>
-        <p class="spec__desc">Finish this close to where you started.</p>
-      </div>
-      <div class="spec__cell">
-        <p class="spec__label">Minimum claim</p>
-        <p class="spec__num">300<small>m²</small></p>
-        <p class="spec__desc">Tiny laps don't count. Think bigger.</p>
-      </div>
-      <div class="spec__cell">
-        <p class="spec__label">Claim runs</p>
-        <p class="spec__num">1<small>/ day</small></p>
-        <p class="spec__desc">One territory claim per player per day.</p>
-      </div>
-      <div class="spec__cell">
-        <p class="spec__label">Defense levels</p>
-        <p class="spec__num">10</p>
-        <p class="spec__desc">Fortify with coins until a tile is a fortress.</p>
-      </div>
-      <div class="spec__cell">
-        <p class="spec__label">Heroes × forms</p>
-        <p class="spec__num">25<small>×15</small></p>
-        <p class="spec__desc">Pixel-art heroes that evolve as you run.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ───────── How a claim works ───────── -->
+  <!-- ───────── How it works: one run in three pictures (drawn in js/main.js) ───────── -->
   <section class="how section" id="how">
-    <header class="how__intro">
-      <p class="sec-label"><span class="sec-label__no">Chapter I</span><span>05:41 — The Departure</span></p>
-      <h2 class="h2">The city is asleep. You aren&rsquo;t.</h2>
-      <p class="lede">Nobody owns these streets yet. You lace up in the dark with one rule in your head: <b>come back to where you started.</b></p>
-    </header>
-
-    <div class="how__stage">
-      <div class="phone" id="phone" data-step="1" role="img" aria-label="ZoneRuns app screens showing a run in progress, a closed loop, and the post-run territory summary">
-        <div class="phone__scale">
-          <div class="device">
-            <div class="screen">
-              <svg class="screen__map" id="phoneMap" viewBox="0 0 368 822" preserveAspectRatio="xMidYMid slice"></svg>
-
-              <div class="statusbar"><span>9:41</span><i class="island"></i><span class="sb-right"><i></i><i class="batt"></i></span></div>
-
-              <div class="appbar">
-                <div class="appbar__title"><svg class="ico" aria-hidden="true"><use href="#i-run"/></svg>Run Tracker</div>
-                <div class="statbar glass">
-                  <div class="stat"><b id="pKm">0.00</b><span>km</span></div>
-                  <div class="stat"><b id="pTime">0:00</b><span>time</span></div>
-                  <div class="stat"><b>5:24</b><span>pace/km</span></div>
-                  <div class="stat"><b id="pHex">0</b><span>tiles</span></div>
-                </div>
-                <div class="pill" id="pPill">
-                  <svg class="ico" aria-hidden="true"><use href="#i-link"/></svg>
-                  <span id="pPillText">Run back toward your start to close the loop</span>
-                </div>
-              </div>
-
-              <div class="controls glass" id="pControls">
-                <span class="gbtn gbtn--primary"><svg class="ico" aria-hidden="true"><use href="#i-pause"/></svg>Pause</span>
-                <span class="gbtn gbtn--danger" id="pStop"><svg class="ico" aria-hidden="true"><use href="#i-stop"/></svg>Stop &amp; save</span>
-              </div>
-
-              <nav class="tabbar glass" aria-hidden="true">
-                <span class="is-on"><svg class="ico"><use href="#i-run"/></svg>Run</span>
-                <span><svg class="ico"><use href="#i-feed"/></svg>Feed</span>
-                <span><svg class="ico"><use href="#i-list"/></svg>Runs</span>
-                <span><svg class="ico"><use href="#i-people"/></svg>Social</span>
-                <span><svg class="ico"><use href="#i-person"/></svg>Profile</span>
-              </nav>
-
-              <div class="sheet" id="pSheet">
-                <div class="sheet__head"><b>Post your run</b><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></div>
-                <div class="sheet__body">
-                  <div class="sheet__row">
-                    <b>Run summary</b>
-                    <span class="sheet__icons"><span><svg class="ico"><use href="#i-play"/></svg></span><span><svg class="ico"><use href="#i-share"/></svg></span></span>
-                  </div>
-                  <div class="rcard">
-                    <p class="rcard__date">EVENING RUN</p>
-                    <svg class="rcard__map" id="cardMap" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-                    <p class="rcard__big"><b>1.94</b><span>KILOMETERS</span></p>
-                    <div class="statbar statbar--flat">
-                      <div class="stat"><b>10:29</b><span>time</span></div>
-                      <div class="stat"><b>5:24</b><span>pace/km</span></div>
-                    </div>
-                    <p class="rcard__coin"><svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg>+1 coin</p>
-                    <div class="statbar statbar--flat">
-                      <div class="stat"><b id="pAreaOut">0.17 km²</b><span>territory gained</span></div>
-                    </div>
-                    <p class="rcard__brand"><svg class="ico" aria-hidden="true"><use href="#i-hex"/></svg>ZoneRuns</p>
-                  </div>
-                  <div class="field">
-                    <span class="field__label">What's on your mind?</span>
-                    <span class="field__input">Share your running experience...</span>
-                    <span class="field__count">0/280</span>
-                  </div>
-                  <span class="gbtn gbtn--primary gbtn--wide">Post to Feed</span>
-                  <p class="sheet__skip">Skip</p>
-                </div>
-              </div>
-
-              <i class="home-indicator"></i>
-            </div>
-          </div>
-        </div>
-      </div>
-      <p class="how__progress" aria-hidden="true"><span data-i="1">01</span><span data-i="2">02</span><span data-i="3">03</span></p>
-    </div>
-
-    <div class="how__steps">
-      <article class="step is-active" data-step="1">
-        <p class="step__no">Step 1</p>
-        <h3>You leave before the light.</h3>
-        <p>Hit <b>Start run</b> and go. Distance, time, pace and every tile you cross tick up live. Lock the screen, slide the phone into a pocket &mdash; pause or stop from the lock screen whenever you need to.</p>
-        <p class="step__rule">Updates every 1.5 s · Lock-screen controls</p>
-      </article>
-
-      <article class="step" data-step="2">
-        <p class="step__no">Step 2</p>
-        <h3>Every turn is a bet.</h3>
-        <p>The map doesn&rsquo;t care how fast you are, only that you come home. End within <b>40&nbsp;m</b> of where you began and the banner turns: <i>Loop closed — stop to claim territory!</i></p>
-        <p class="step__rule">≥ 300 m² enclosed · Not closed = no claim, nothing lost</p>
-      </article>
-
-      <article class="step" data-step="3">
-        <p class="step__no">Step 3</p>
-        <h3>Come home, and it&rsquo;s yours.</h3>
-        <p>Stop and save. Every tile your loop touched is captured at defense level 2, and the run pays out coins. One claim a day &mdash; so make the route mean something.</p>
-        <p class="step__rule">1 claim / day · Night runs start at level 3</p>
-      </article>
-    </div>
-  </section>
-
-  <section class="interlude" aria-label="Story interlude">
-    <p class="interlude__time">18:12</p>
-    <p class="interlude__line">By evening, someone has run through your streets.</p>
-    <p class="interlude__sub">Your phone buzzes before you see it.</p>
+    <h2 class="h2">Three steps to your first block.</h2>
+    <ol class="steps">
+      <li class="stepcard">
+        <svg class="stepcard__map" data-scene="run" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+        <h3><span>1</span>Run a loop</h3>
+        <p>Press start and go anywhere. The map is a grid of tiles, each about the size of a city block.</p>
+        <p class="stepcard__rule">1 tile = 75 m across</p>
+      </li>
+      <li class="stepcard">
+        <svg class="stepcard__map" data-scene="close" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+        <h3><span>2</span>Close it</h3>
+        <p>Finish near where you started. If you don’t make it back you claim nothing, but you lose nothing either.</p>
+        <p class="stepcard__rule">Within 40 m · at least 300 m² inside</p>
+      </li>
+      <li class="stepcard">
+        <svg class="stepcard__map" data-scene="own" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+        <h3><span>3</span>Own it</h3>
+        <p>Every tile your loop touched is yours, and the run pays you coins. You get one claim a day, so pick your route.</p>
+        <p class="stepcard__rule">New tiles start at defense level 2</p>
+      </li>
+    </ol>
   </section>
 
   <!-- ───────── Compete (interactive hex board) ───────── -->
   <section class="compete section" id="compete">
     <header class="compete__intro">
-      <p class="sec-label"><span class="sec-label__no">Chapter II</span><span>18:12 — The Rivals</span></p>
-      <h2 class="h2">Land is never won once. It's held.</h2>
-      <p class="lede">
-        Somewhere across the river, a stranger just closed a loop through your block. Every tile has a defense level: a rival&rsquo;s run knocks it down one, a hit at level 1 sends it neutral, and then it belongs to whoever runs it next. <b>Run back over your own to heal it.</b>
-      </p>
-      <div class="alertcard" role="note">
-        <span class="alertcard__icon"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg></span>
-        <span class="alertcard__text"><b>Under attack!</b><span>mia_runs just took 9,700&nbsp;m² from you — and they&rsquo;re not stopping!</span></span>
-        <time class="alertcard__time">18:12</time>
-      </div>
-      <p class="hint"><i></i>The battlefield is live. Pick a tile, then strike back.</p>
+      <h2 class="h2">Now try to keep it.</h2>
+      <p class="lede">Rivals can run through your land. Each hit costs a tile one defense level, and after the last one it&rsquo;s up for grabs. <b>Run over your own tiles to heal them.</b></p>
+      <p class="hint"><i></i>Your turn: this rival&rsquo;s tile is one hit from falling.</p>
     </header>
 
-    <div class="arena">
-      <div class="arena__main">
-        <div class="board" id="board">
-          <svg id="boardSvg" viewBox="0 0 640 520" role="group" aria-label="Tile battle board"></svg>
-          <div class="board__coins glass"><svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg><b id="coinsOut">240</b><span>coins</span></div>
-          <ul class="legend" aria-hidden="true">
-            <li><i class="sw sw--mine"></i>You</li>
-            <li><i class="sw sw--rival"></i>Rival</li>
-            <li><i class="sw sw--clan"></i>Clan</li>
-            <li><i class="sw sw--neutral"></i>Neutral</li>
-          </ul>
-        </div>
-        <div class="board__bar">
-          <button class="btn btn--outline" id="actRun" type="button" disabled>
-            <svg class="ico" aria-hidden="true"><use href="#i-run"/></svg>
-            <span id="actRunLabel">Run through it</span>
-          </button>
-          <label class="switch">
-            <input type="checkbox" id="nightToggle">
-            <span class="switch__track" aria-hidden="true"></span>
-            <span class="switch__text"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg>Night run <small>21:00–06:00</small></span>
-          </label>
-          <button class="textbtn" id="boardReset" type="button">Reset board</button>
-        </div>
-        <p class="board__log" id="boardLog" role="status" aria-live="polite">Pick a tile to start.</p>
+    <div class="arena__main">
+      <div class="board" id="board">
+        <svg id="boardSvg" viewBox="0 0 640 520" role="group" aria-label="Tile battle board"></svg>
+        <div class="board__coins glass"><svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg><b id="coinsOut">240</b><span>coins</span></div>
+        <ul class="legend" aria-hidden="true">
+          <li><i class="sw sw--mine"></i>You</li>
+          <li><i class="sw sw--rival"></i>Rival</li>
+          <li><i class="sw sw--clan"></i>Clan</li>
+          <li><i class="sw sw--neutral"></i>Neutral</li>
+        </ul>
       </div>
-
-      <aside class="hexsheet" id="hexSheet" aria-label="Selected tile"></aside>
+      <div class="board__bar">
+        <button class="btn btn--primary" id="actRun" type="button" disabled>
+          <svg class="ico" aria-hidden="true"><use href="#i-run"/></svg>
+          <span id="actRunLabel">Run through it</span>
+        </button>
+        <label class="switch">
+          <input type="checkbox" id="nightToggle">
+          <span class="switch__track" aria-hidden="true"></span>
+          <span class="switch__text"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg>Night run</span>
+        </label>
+        <button class="textbtn" id="boardReset" type="button">Reset</button>
+      </div>
+      <p class="board__log" id="boardLog" role="status" aria-live="polite">Pick a tile to start.</p>
     </div>
+
+    <aside class="hexsheet" id="hexSheet" aria-label="Selected tile"></aside>
   </section>
 
-  <!-- ───────── Live map demo: the same map signed-in players get, on a fake world (js/hexmap.js) ───────── -->
-  <section class="trymap section" id="try" aria-labelledby="tryTitle">
-    <header class="trymap__intro">
-      <p class="sec-label"><span class="sec-label__no">Live map</span><span>A demo world &middot; nothing is saved</span></p>
-      <h2 class="h2" id="tryTitle">The whole region, on a real map.</h2>
-      <p class="lede">
-        This is the map you get with a ZoneRuns account, running on a made-up world around Ljubljana. <b>Zoom out</b> to see land held across a hundred kilometres, flip between all your runs and your last claim, <b>fortify</b> one of your teal tiles, or <b>put a bounty</b> on a rival&rsquo;s.
-      </p>
-    </header>
-    <div class="trymap__map" id="demoMap"><p class="acct__loading">Loading the map&hellip;</p></div>
-    <p class="trymap__foot"><button class="textbtn" id="demoReset" type="button">Reset demo</button><span>Sign in and the same map shows your own runs and your real tiles.</span></p>
-  </section>
-
-  <section class="interlude" aria-label="Story interlude">
-    <p class="interlude__time">Next morning, 07:15</p>
-    <p class="interlude__line">You barely slept. You read the rules again.</p>
-    <p class="interlude__sub">Land can be held. You just have to know how.</p>
-  </section>
-
-  <!-- ───────── Rules of engagement (paper) ───────── -->
-  <section class="manual section" id="manual">
+  <!-- ───────── Tactics (paper) ───────── -->
+  <section class="manual" id="manual">
     <div class="manual__inner">
-      <header class="manual__intro">
-        <p class="sec-label"><span class="sec-label__no">Chapter III</span><span>Next morning — The Arsenal</span></p>
-        <h2 class="h2">Dig in. Strike back.</h2>
-        <p class="lede">The first claim is luck. Keeping the land is craft. Five tactics, all in the app, none of them subtle.</p>
-      </header>
-
-      <ol class="rules">
-        <li class="rule">
-          <span class="rule__no">01</span>
-          <h3 class="rule__name">Fortify</h3>
-          <p class="rule__desc">Spend coins and a tile holds longer. Raise its ceiling one level at a time, up to 10 &mdash; each step costs double the last, from 15 coins to 1,920. Run over your own land and it heals back to that ceiling.</p>
-          <div class="rule__viz" aria-hidden="true">
+      <h2 class="h2">Five ways to play it.</h2>
+      <ul class="tactics">
+        <li class="tactic">
+          <div class="tactic__viz" aria-hidden="true">
             <div class="ladder">
               <span style="--h:14%"><b>15</b><i>L3</i></span>
               <span style="--h:22%"><b>30</b><i>L4</i></span>
@@ -403,13 +216,11 @@
               <span style="--h:92%"><b>1,920</b><i>L10</i></span>
             </div>
           </div>
+          <h3>Fortify</h3>
+          <p>Spend coins to raise a tile’s defense, up to level 10. Each level costs double the last.</p>
         </li>
-
-        <li class="rule">
-          <span class="rule__no">02</span>
-          <h3 class="rule__name">Bounty</h3>
-          <p class="rule__desc">Put a price on their land. Coins go into escrow, split across the tiles you pick, and the whole pile is paid to whoever lands the finishing hit. Change your mind and an unclaimed bounty is refunded.</p>
-          <div class="rule__viz" aria-hidden="true">
+        <li class="tactic">
+          <div class="tactic__viz" aria-hidden="true">
             <svg class="mini" viewBox="0 0 220 130">
               <g class="mh mh--rival"><path d="M92.0 46.0 L79.0 68.5 L53.0 68.5 L40.0 46.0 L53.0 23.5 L79.0 23.5Z"/></g>
               <g class="mh mh--rival"><path d="M132.5 69.4 L119.5 91.9 L93.5 91.9 L80.5 69.4 L93.5 46.9 L119.5 46.9Z"/></g>
@@ -417,25 +228,21 @@
               <g class="tag"><rect x="50.0" y="39.0" rx="3" width="32" height="14"/><text x="66.0" y="46.5" text-anchor="middle" dominant-baseline="central">◎ 40</text></g>
               <g class="tag"><rect x="90.5" y="62.4" rx="3" width="32" height="14"/><text x="106.5" y="69.9" text-anchor="middle" dominant-baseline="central">◎ 40</text></g>
               <g class="tag"><rect x="131.0" y="39.0" rx="3" width="32" height="14"/><text x="147.0" y="46.5" text-anchor="middle" dominant-baseline="central">◎ 40</text></g>
-              <text class="mini__cap" x="106.5" y="118" text-anchor="middle">120 COINS · 3 HEXES</text>
+              <text class="mini__cap" x="106.5" y="118" text-anchor="middle">120 COINS · 3 TILES</text>
             </svg>
           </div>
+          <h3>Bounty</h3>
+          <p>Put coins on a rival’s tile. Whoever lands the final hit takes the lot.</p>
         </li>
-
-        <li class="rule">
-          <span class="rule__no">03</span>
-          <h3 class="rule__name">Ghost run</h3>
-          <p class="rule__desc">Once a day, take ground without a warning. The victim sees the map change &mdash; they just never get the buzz.</p>
-          <div class="rule__viz" aria-hidden="true">
-            <span class="ghostpill"><svg class="ico"><use href="#i-ghost"/></svg>Ghost run — victims won't be notified</span>
+        <li class="tactic">
+          <div class="tactic__viz" aria-hidden="true">
+            <span class="ghostpill"><svg class="ico"><use href="#i-ghost"/></svg>No alert sent</span>
           </div>
+          <h3>Ghost run</h3>
+          <p>Once a day, take land without the owner getting an alert.</p>
         </li>
-
-        <li class="rule">
-          <span class="rule__no">04</span>
-          <h3 class="rule__name">Night run</h3>
-          <p class="rule__desc">After nine at night the streets go quiet. Tiles you take from neutral ground between 21:00 and 06:00 start at defense level 3 instead of 2.</p>
-          <div class="rule__viz" aria-hidden="true">
+        <li class="tactic">
+          <div class="tactic__viz" aria-hidden="true">
             <svg class="mini" viewBox="0 0 220 130">
               <g class="mh mh--day"><path d="M64.0 55.0 L54.0 72.3 L34.0 72.3 L24.0 55.0 L34.0 37.7 L54.0 37.7Z"/></g>
               <text class="mini__lv" x="44" y="55" text-anchor="middle">2</text>
@@ -447,157 +254,103 @@
               <path class="mini__moon" d="M196 18a9 9 0 1 1-9 9 7 7 0 0 0 9-9z"/>
             </svg>
           </div>
+          <h3>Night run</h3>
+          <p>Take neutral tiles between 21:00 and 06:00 and they start one level stronger.</p>
         </li>
-
-        <li class="rule">
-          <span class="rule__no">05</span>
-          <h3 class="rule__name">Clans &amp; weekly boards</h3>
-          <p class="rule__desc">Run under a clan&rsquo;s flag and the land you take belongs to all of you &mdash; anyone can heal or fortify it. Boards rank this week&rsquo;s net area, claimed minus what was taken, and reset every seven days, so a latecomer can still end the week on top.</p>
-          <div class="rule__viz" aria-hidden="true">
+        <li class="tactic">
+          <div class="tactic__viz" aria-hidden="true">
             <div class="board-mini">
-              <p class="board-mini__head"><span>This week</span><span>Net area</span></p>
               <p class="board-mini__row"><b>1</b><span>Night Owls</span><i style="--w:92%"></i><em>+41</em></p>
               <p class="board-mini__row"><b>2</b><span>Riverside RC</span><i style="--w:64%"></i><em>+28</em></p>
               <p class="board-mini__row"><b>3</b><span>Hill Crew</span><i style="--w:38%"></i><em>+17</em></p>
-              <p class="board-mini__note">Sample data</p>
             </div>
           </div>
+          <h3>Clans</h3>
+          <p>Hold land together. Boards rank land won minus land lost, and reset every week.</p>
         </li>
-      </ol>
+      </ul>
     </div>
-  </section>
-
-  <section class="interlude" aria-label="Story interlude">
-    <p class="interlude__time">Day 30</p>
-    <p class="interlude__line">Somewhere along the way, you stopped running alone.</p>
-    <p class="interlude__sub">Every coin you earn feeds something that grows.</p>
   </section>
 
   <!-- ───────── Heroes ───────── -->
   <section class="heroes section" id="heroes">
-    <header class="heroes__intro">
-      <p class="sec-label"><span class="sec-label__no">Chapter IV</span><span>Day 30 — The Companion</span></p>
-      <h2 class="h2">It starts as a speck.</h2>
-      <p class="lede">
-        Every run feeds a hero. Coins from your kilometres unlock pixel-art companions and evolve them through fifteen forms. You begin with one, picked at random &mdash; and by the time it&rsquo;s fully grown, you&rsquo;ll know every street it carried you through.
-      </p>
-      <p class="fine">A run under 5&nbsp;km pays 1&nbsp;coin and every further 5&nbsp;km adds another; a daily login bonus builds across a 7-day streak.</p>
-    </header>
-
-    <div class="heroes__grid">
-      <div class="stage" id="stage">
-        <div class="stage__art" id="stageArt"><div class="stage__plate"><span id="stagePl">Plate 24 / 25</span><span>160 × 160 px</span></div><img id="stageImg" alt="" width="320" height="320"></div>
-        <div class="stage__meta">
-          <span class="rarity" id="stageRarity">Legendary</span>
-          <h3 id="stageName">Phoenix</h3>
-          <p class="stage__unlock" id="stageUnlock">Unlock · 300 coins</p>
-        </div>
-        <div class="stage__ctrl">
-          <label class="stage__form" for="tier">Form <output id="tierOut" for="tier">01</output><span> / 15</span></label>
-          <input class="slider" type="range" id="tier" min="1" max="15" step="1" value="1" aria-describedby="tierCost">
-          <p class="stage__cost" id="tierCost">Next form · 12 coins</p>
-          <p class="stage__total">Maxing one hero out takes <b>350 coins</b> on top of its unlock price.</p>
-        </div>
+    <div class="stage" id="stage">
+      <div class="stage__art" id="stageArt"><img id="stageImg" alt="" width="320" height="320"></div>
+      <div class="stage__meta">
+        <h3 id="stageName">Phoenix</h3>
+        <p class="rarity"><span id="stageRarity">Legendary</span> · <span id="stageUnlock">300 coins</span></p>
       </div>
-
-      <div class="roster-wrap">
-        <div class="roster" id="roster" role="group" aria-label="Choose a hero"></div>
-        <ul class="prices" aria-label="Unlock price by rarity">
-          <li><i style="--c:#9fa0a6"></i>Common <b>30</b></li>
-          <li><i style="--c:#5B9FE8"></i>Rare <b>75</b></li>
-          <li><i style="--c:#B35BE8"></i>Epic <b>150</b></li>
-          <li><i style="--c:#E8C23C"></i>Legendary <b>300</b></li>
-        </ul>
+      <div class="stage__ctrl">
+        <label class="stage__form" for="tier">Form <output id="tierOut" for="tier">01</output><span> / 15</span></label>
+        <p class="stage__cost" id="tierCost">Next form · 12 coins</p>
+        <input class="slider" type="range" id="tier" min="1" max="15" step="1" value="1" aria-describedby="tierCost">
       </div>
     </div>
-  </section>
 
-  <section class="interlude" aria-label="Story interlude">
-    <p class="interlude__time">Any day</p>
-    <p class="interlude__line">Not every run is a war.</p>
-    <p class="interlude__sub">Between the battles, there&rsquo;s just the road.</p>
+    <div class="heroes__copy">
+      <h2 class="h2">Every run feeds your hero.</h2>
+      <p class="lede">Runs pay coins: one per run, plus one more for every 5&nbsp;km. Spend them to unlock <b>25 heroes</b> and grow each one through <b>15 forms</b>. Your first hero is picked at random.</p>
+      <div class="roster" id="roster" role="group" aria-label="Choose a hero"></div>
+      <ul class="prices" aria-label="Unlock price by rarity">
+        <li><i style="--c:#9fa0a6"></i>Common <b>30</b></li>
+        <li><i style="--c:#5B9FE8"></i>Rare <b>75</b></li>
+        <li><i style="--c:#B35BE8"></i>Epic <b>150</b></li>
+        <li><i style="--c:#E8C23C"></i>Legendary <b>300</b></li>
+      </ul>
+    </div>
   </section>
 
   <!-- ───────── Tracker basics ───────── -->
   <section class="tracker section" id="tracker">
-    <div class="tracker__grid">
-      <div class="tracker__copy">
-        <p class="sec-label"><span class="sec-label__no">Chapter V</span><span>Any day — The Quiet Road</span></p>
-        <h2 class="h2">Between the battles, the road.</h2>
-        <ol class="feats">
-          <li><span>01</span><div><h3>Every kilometre, counted</h3><p>Distance, time, pace and tiles crossed, refreshed every 1.5 seconds.</p></div></li>
-          <li><span>02</span><div><h3>Phone in your pocket</h3><p>Background tracking on iOS and Android, with pause and stop on the lock screen.</p></div></li>
-          <li><span>03</span><div><h3>Off the grid</h3><p>Finish a run with no signal and it&rsquo;s queued, then synced the moment you&rsquo;re back online.</p></div></li>
-          <li><span>04</span><div><h3>Someone to tell</h3><p>Post the run with its route map. Follow friends, like, comment, message &mdash; and plan the next raid in clan chat.</p></div></li>
-          <li><span>05</span><div><h3>The moment, replayed</h3><p>Every claimed loop gets a short animated replay you can share as an image.</p></div></li>
-        </ol>
-      </div>
+    <div class="tracker__copy">
+      <h2 class="h2">A proper run tracker, too.</h2>
+      <ul class="feats">
+          <li><h3>Live stats</h3><p>Distance, time, pace and tiles, updated every 1.5 seconds.</p></li>
+          <li><h3>Stays in your pocket</h3><p>Pause or stop from the lock screen.</p></li>
+          <li><h3>Works offline</h3><p>No signal? The run syncs when you’re back online.</p></li>
+          <li><h3>Friends and clan chat</h3><p>Post runs, comment, message and plan the next raid.</p></li>
+          <li><h3>Loop replays</h3><p>Every loop you claim gets a short replay to share.</p></li>
+          <li><h3>Your whole year</h3><p>See every run on one calendar and export a recap.</p></li>
+      </ul>
+    </div>
 
-      <div class="analytics glass-solid" aria-label="Analytics screen preview">
-        <div class="analytics__head">
-          <b>Analytics</b>
-          <span class="tag-sample">Sample data</span>
-        </div>
-        <div class="analytics__stats statbar statbar--flat">
-          <div class="stat"><b>14.2</b><span>longest run km</span></div>
-          <div class="stat"><b>1:21:07</b><span>longest time</span></div>
-          <div class="stat"><b>186</b><span>runs this year</span></div>
-        </div>
-        <div class="heat" id="heat" aria-hidden="true"></div>
-        <div class="heat__legend" aria-hidden="true">
-          <span>Less</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>More</span>
-          <em>Activity calendar · full year</em>
-        </div>
-        <div class="analytics__export"><span class="gbtn gbtn--primary"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>Export recap</span></div>
+    <div class="analytics" role="img" aria-label="Sample activity calendar covering a full year of runs">
+      <div class="analytics__head"><b>Your year</b><span class="tag-sample">Sample data</span></div>
+      <div class="statbar">
+        <div class="stat"><b>14.2</b><span>longest run km</span></div>
+        <div class="stat"><b>1:21:07</b><span>longest time</span></div>
+        <div class="stat"><b>186</b><span>runs this year</span></div>
       </div>
+      <div class="heat" id="heat"></div>
     </div>
   </section>
 
-  <section class="interlude" aria-label="Story interlude">
-    <p class="interlude__time">Tomorrow, 05:41</p>
-    <p class="interlude__line">The map doesn&rsquo;t sleep.</p>
-    <p class="interlude__sub">Neither do they.</p>
-  </section>
-
-  <!-- ───────── CTA ───────── -->
+  <!-- ───────── Get the app ───────── -->
   <section class="cta" id="early-access">
     <div class="cta__inner">
-      <p class="sec-label sec-label--center"><span class="sec-label__no">Chapter VI</span><span>Tomorrow, 05:41 — The Call</span></p>
-      <h2 class="cta__title">Get on<br>the map<span class="stop" aria-hidden="true"></span></h2>
-      <p class="cta__lede">
-        ZoneRuns is in early access on iOS and Android. Tap your platform to join on this phone, or scan its code to send the link to another. Somewhere out there is a block with nobody&rsquo;s name on it.
-      </p>
-      <div class="cta__buttons">
-        <div class="install">
-          <a class="store" data-store="ios" href="#early-access" aria-disabled="true">
-            <svg class="store__icon ico" aria-hidden="true"><use href="#i-apple"/></svg>
-            <span class="store__body">
-              <span class="store__k">iPhone</span>
-              <span class="store__v">TestFlight · soon</span>
-            </span>
-          </a>
-          <figure class="qr">
-            <img class="qr__img" src="assets/qr-ios.svg" width="88" height="88" alt="QR code linking to the ZoneRuns TestFlight invite">
-            <figcaption>Scan to install</figcaption>
-          </figure>
-        </div>
-        <div class="install">
-          <a class="store" data-store="android" href="#early-access" aria-disabled="true">
-            <svg class="store__icon ico" aria-hidden="true"><use href="#i-android"/></svg>
-            <span class="store__body">
-              <span class="store__k">Android</span>
-              <span class="store__v">Google Play · soon</span>
-            </span>
-          </a>
-          <figure class="qr">
-            <img class="qr__img" src="assets/qr-android.svg" width="88" height="88" alt="QR code linking to the ZoneRuns Android early build">
-            <figcaption>Scan to install</figcaption>
-          </figure>
-        </div>
+      <div class="cta__copy">
+        <h2 class="cta__title">Get on<br>the map<span class="stop" aria-hidden="true"></span></h2>
+        <p class="lede">Early access is open on iPhone and Android. Somewhere near you is a block with nobody&rsquo;s name on it.</p>
       </div>
-      <a class="link-arrow link-arrow--center" href="https://github.com/slovinian890/zoneruns_mobile" target="_blank" rel="noopener">
-        <svg class="ico" aria-hidden="true"><use href="#i-github"/></svg> Follow the build on GitHub <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+    <div class="getapp" role="group" aria-label="Install ZoneRuns">
+      <p class="getapp__title"><span class="getapp__scan">Scan to install</span><span class="getapp__tap">Tap to install</span></p>
+      <a class="getapp__card" data-store="ios" href="#early-access" aria-disabled="true">
+        <img class="getapp__qr" src="assets/qr-ios.svg" width="240" height="240" alt="QR code linking to the ZoneRuns TestFlight invite">
+        <svg class="getapp__icon ico" aria-hidden="true"><use href="#i-apple"/></svg>
+        <span class="store__body">
+          <span class="store__k">iPhone</span>
+          <span class="store__v">TestFlight · soon</span>
+        </span>
       </a>
+      <a class="getapp__card" data-store="android" href="#early-access" aria-disabled="true">
+        <img class="getapp__qr" src="assets/qr-android.svg" width="240" height="240" alt="QR code linking to the ZoneRuns Android early build">
+        <svg class="getapp__icon ico" aria-hidden="true"><use href="#i-android"/></svg>
+        <span class="store__body">
+          <span class="store__k">Android</span>
+          <span class="store__v">Google Play · soon</span>
+        </span>
+      </a>
+    </div>
     </div>
   </section>
 </main>
@@ -607,8 +360,7 @@
     <svg class="brand__mark" aria-hidden="true"><use href="#logo"/></svg>
     <span class="brand__word">ZoneRuns</span>
   </a>
-  <p class="colophon">Set in Newsreader, Archivo and IBM Plex Mono. Maps are drawn in SVG; territory is computed in PostGIS. Built with Expo, React Native and Supabase.</p>
-  <p><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a></p>
+  <nav class="footer__links" aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/slovinian890/zoneruns_mobile" target="_blank" rel="noopener">GitHub</a></nav>
   <p>© 2026 ZoneRuns</p>
 </footer>
 

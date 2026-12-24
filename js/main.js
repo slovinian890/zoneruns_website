@@ -1,5 +1,5 @@
 /* ZoneRuns landing page
- * No dependencies. Sections: helpers → map art → phone → compete board → heroes → misc.
+ * No dependencies. Sections: helpers → map art → how it works → compete board → heroes → misc.
  * Game rules mirrored from the app's Supabase migrations (see README notes in the repo):
  *   - flat-top hex lattice, a claim covers every hex the closed loop touches
  *   - new hexes start at level 2 (3 at night), enemy hit = -1, finishing hit = neutral (+ bounty)
@@ -24,7 +24,6 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
   const easeInOut = (t) => 0.5 - Math.cos(Math.PI * clamp(t, 0, 1)) / 2;
 
   const svgEl = (name, attrs = {}, parent) => {
@@ -43,10 +42,6 @@
   };
 
   const pad2 = (n) => String(n).padStart(2, '0');
-  const fmtTime = (sec) => {
-    const s = Math.round(sec);
-    return `${Math.floor(s / 60)}:${pad2(s % 60)}`;
-  };
 
   /* ───────────── Hex geometry (flat-top, axial q/r) ───────────── */
   const hexCenter = (q, r, R, ox, oy) => [ox + R * 1.5 * q, oy + R * (SQ3 / 2 * q + SQ3 * r)];
@@ -120,8 +115,7 @@
   })();
   const HERO_R = 34, HERO_OX = 6, HERO_OY = 20;
   const HEX_RADIUS_M = 43.2;              // HEX_SIZE_M in the app
-  const HEX_AREA_M2 = 2.598 * HEX_RADIUS_M * HEX_RADIUS_M;
-  const RUN_KM = 1.94, PACE_S = 324;      // 5:24 /km
+  const CLOSE_M = 40;                     // finish this close to the start and the loop counts
 
   const transformPts = (pts, s, tx, ty) => pts.map(([x, y]) => [x * s + tx, y * s + ty]);
 
@@ -153,11 +147,9 @@
   const computeClaim = (curve, R, ox, oy) => {
     const { samples, cum } = curve;
     const crossed = new Set();
-    const crossedAt = [];            // cumulative # of hexes crossed at each sample
     samples.forEach(([x, y]) => {
       const [q, r] = pixelToHex(x, y, R, ox, oy);
       crossed.add(`${q},${r}`);
-      crossedAt.push(crossed.size);
     });
     const claimed = new Set(crossed);
     const qs = samples.map((p) => pixelToHex(p[0], p[1], R, ox, oy));
@@ -172,20 +164,12 @@
       }
     }
     // "ready" = the loop is within 40 m of the start for the whole final stretch
-    const thresholdUnits = (40 / HEX_RADIUS_M) * R;
+    const thresholdUnits = (CLOSE_M / HEX_RADIUS_M) * R;
     let readyIdx = samples.length - 1;
     for (let i = samples.length - 1; i >= 0; i--) {
       if (Math.hypot(samples[i][0] - samples[0][0], samples[i][1] - samples[0][1]) > thresholdUnits) { readyIdx = i + 1; break; }
     }
-    return { crossed, crossedAt, claimed, readyP: cum[Math.min(readyIdx, cum.length - 1)] / cum[cum.length - 1] };
-  };
-
-  /** progress (0..1 of arc length) → sample index */
-  const indexAtProgress = (curve, p) => {
-    const target = p * curve.length;
-    let lo = 0, hi = curve.cum.length - 1;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (curve.cum[mid] < target) lo = mid + 1; else hi = mid; }
-    return lo;
+    return { claimed, readyP: cum[Math.min(readyIdx, cum.length - 1)] / cum[cum.length - 1] };
   };
 
   /* ───────────── Contours: marching squares over a smooth synthetic terrain ───────────── */
@@ -231,61 +215,47 @@
     return out;
   };
 
-  /** Contour lines every 10 m, an index line every 40 m with an elevation label that knocks out the line. */
-  const drawContours = (parent, W, H, { seed = 1, cell = 14, levels = 16, color, indexColor, labelColor, knock, width = 1, indexWidth = 1.2, labels = true, knockWidth = 5 }) => {
+  /** Contour lines, with every fourth one drawn heavier. */
+  const drawContours = (parent, W, H, { seed = 1, cell = 14, levels = 16, color, indexColor, width = 1, indexWidth = 1.2 }) => {
     const field = makeField(W, H, cell, seed);
     let lo = Infinity, hi = -Infinity;
     for (const v of field.f) { if (v < lo) lo = v; if (v > hi) hi = v; }
     const step = (hi - lo) / (levels + 1);
     const g = svgEl('g', { class: 'topo', fill: 'none', 'stroke-linecap': 'round' }, parent);
-    const rnd = rng(seed + 99);
-    const placed = [];
     for (let L = 1; L <= levels; L++) {
       const segs = contourSegments(field, cell, lo + step * L);
       if (!segs.length) continue;
       const isIndex = L % 4 === 0;
       const d = segs.map(([a, b]) => `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`).join('');
       svgEl('path', { d, stroke: isIndex ? indexColor : color, 'stroke-width': isIndex ? indexWidth : width }, g);
-      if (!(labels && isIndex)) continue;
-      const m = Math.min(W, H) * 0.12;
-      const cand = segs.filter(([a, b]) => {
-        const dx = b[0] - a[0], dy = b[1] - a[1], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
-        return Math.abs(dy) < Math.abs(dx) * 0.55 && x > m && x < W - m && y > m && y < H - m;
-      });
-      for (let k = 0; k < 2 && cand.length; k++) {
-        const [a, b] = cand[Math.floor(rnd() * cand.length)];
-        const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
-        if (placed.some((p) => Math.hypot(p[0] - x, p[1] - y) < Math.min(W, H) * 0.3)) continue;
-        placed.push([x, y]);
-        let ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
-        if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
-        const txt = svgEl('text', { class: 'elev', x: x.toFixed(1), y: y.toFixed(1), transform: `rotate(${ang.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})`, fill: labelColor, stroke: knock, 'stroke-width': knockWidth }, g);
-        txt.textContent = String(100 + L * 10);
-      }
     }
     return g;
   };
 
   /* ───────────── Map art (survey-style basemap) ───────────── */
-  const drawBasemap = (svg, W, H, seed) => {
+  const MAP_INK = {
+    night: { ground: '#0c0c0d', park: '#17171a', contour: 'rgba(170, 170, 175, 0.075)', index: 'rgba(170, 170, 175, 0.16)', street: '#1c1c20', avenue: '#2b2b2f' },
+    paper: { ground: 'none', park: 'rgba(96, 104, 58, 0.13)', contour: 'rgba(120, 84, 48, 0.13)', index: 'rgba(120, 84, 48, 0.28)', street: 'rgba(21, 19, 15, 0.1)', avenue: 'rgba(21, 19, 15, 0.2)' },
+  };
+  const drawBasemap = (svg, W, H, seed, ink = MAP_INK.night) => {
     const rnd = rng(seed);
     const g = svgEl('g', { class: 'basemap' }, svg);
-    svgEl('rect', { width: W, height: H, fill: '#0c0c0d' }, g);
+    svgEl('rect', { width: W, height: H, fill: ink.ground }, g);
 
     // soft parks
-    const parks = svgEl('g', { fill: '#17171a' }, g);
+    const parks = svgEl('g', { fill: ink.park }, g);
     for (let i = 0; i < 4; i++) {
-      const cx = rnd() * W, cy = rnd() * H, rx = 50 + rnd() * 80, ry = 36 + rnd() * 64;
+      const cx = rnd() * W, cy = rnd() * H, rx = 59 + rnd() * 80, ry = 45 + rnd() * 64;
       let d = '';
       for (let a = 0; a <= 12; a++) {
         const th = (a / 12) * Math.PI * 2, k = 0.82 + rnd() * 0.36;
         d += `${a ? 'L' : 'M'}${(cx + Math.cos(th) * rx * k).toFixed(1)} ${(cy + Math.sin(th) * ry * k).toFixed(1)}`;
       }
-      svgEl('path', { d: d + 'Z', 'stroke-linejoin': 'round', stroke: '#17171a', 'stroke-width': 18 }, parks);
+      svgEl('path', { d: d + 'Z' }, parks);
     }
 
     // contours under everything else
-    drawContours(g, W, H, { seed, cell: 12, levels: 16, color: 'rgba(170, 170, 175,0.075)', indexColor: 'rgba(170, 170, 175,0.16)', labelColor: 'rgba(215, 215, 218,0.4)', knock: '#0c0c0d' });
+    drawContours(g, W, H, { seed, cell: 12, levels: 16, color: ink.contour, indexColor: ink.index });
 
     // streets: two crossing families, broken into irregular segments
     const streets = svgEl('g', { fill: 'none', 'stroke-linecap': 'round' }, g);
@@ -299,7 +269,7 @@
           const len = 90 + rnd() * 320;
           svgEl('line', {
             x1: x, y1: H / 2 + off, x2: x + len, y2: H / 2 + off,
-            stroke: major ? '#2b2b2f' : '#1c1c20', 'stroke-width': major ? 3.6 : 1.7,
+            stroke: major ? ink.avenue : ink.street, 'stroke-width': major ? 3.6 : 1.7,
           }, grp);
           x += len + 4 + rnd() * 26;
         }
@@ -310,18 +280,16 @@
     return g;
   };
 
-  /* ───────────── Scene: one run on a lattice (used by phone, card) ───────────── */
+  /* ───────────── Scene: one run on a lattice ───────────── */
   const sizeLabel = (R) => (R * 0.34).toFixed(1);
 
-  const makeScene = (svg, { W, H, s = 1, tx = 0, ty = 0, seed = 1, basemap = true, labels = true, lattice = true }) => {
+  const makeScene = (svg, { W, H, s = 1, tx = 0, ty = 0, seed = 1, ink }) => {
     const R = HERO_R * s, ox = HERO_OX * s + tx, oy = HERO_OY * s + ty;
-    if (basemap) drawBasemap(svg, W, H, seed);
-    const cells = lattice ? buildLattice(svg, W, H, R, ox, oy) : new Map();
+    drawBasemap(svg, W, H, seed, ink);
+    const cells = buildLattice(svg, W, H, R, ox, oy);
     const labelsGroup = svgEl('g', {}, svg);   // level numbers sit in a layer above the lattice
-    const pts = transformPts(ROUTE, s, tx, ty);
-    const curve = buildCurve(pts);
-    const claim = computeClaim(curve, R, ox, oy);
-    return { svg, W, H, R, ox, oy, s, tx, ty, cells, curve, claim, labelsGroup, labels };
+    const curve = buildCurve(transformPts(ROUTE, s, tx, ty));
+    return { svg, R, cells, curve, claim: computeClaim(curve, R, ox, oy), labelsGroup };
   };
 
   const setOwner = (scene, cell, owner, level) => {
@@ -333,7 +301,6 @@
     } else {
       el.style.removeProperty('--fo');
     }
-    if (!scene.labels) return;
     if (!cell.lbl && owner) {
       cell.lbl = svgEl('text', { class: 'lv', x: cell.cx.toFixed(1), y: (cell.cy + 0.5).toFixed(1), 'font-size': sizeLabel(scene.R) }, scene.labelsGroup);
     }
@@ -343,25 +310,17 @@
     }
   };
 
-  const addRouteLayers = (scene, { runner = true, startMarker = true } = {}) => {
+  const addRouteLayers = (scene) => {
     const { svg, curve } = scene;
     const glow = svgEl('path', { class: 'route-glow', d: curve.d }, svg);
     const route = svgEl('path', { class: 'route', d: curve.d }, svg);
     const len = route.getTotalLength();
     [glow, route].forEach((p) => { p.style.strokeDasharray = len; p.style.strokeDashoffset = len; });
-    let start = null, halo = null, dot = null;
-    if (startMarker) {
-      start = svgEl('g', {}, svg);
-      svgEl('circle', { class: 'start-ring', cx: curve.samples[0][0], cy: curve.samples[0][1], r: Math.max(5, scene.R * 0.26) }, start);
-    }
-    if (runner) {
-      const g = svgEl('g', {}, svg);
-      halo = svgEl('circle', { class: 'runner-halo', r: Math.max(8, scene.R * 0.42) }, g);
-      dot = svgEl('circle', { class: 'runner', r: Math.max(4.5, scene.R * 0.2) }, g);
-      scene.runnerGroup = g;
-    }
-    Object.assign(scene, { glow, route, len, halo, dot, start });
-    return scene;
+    svgEl('circle', { class: 'start-ring', cx: curve.samples[0][0], cy: curve.samples[0][1], r: Math.max(5, scene.R * 0.26) }, svg);
+    const runnerGroup = svgEl('g', {}, svg);
+    const halo = svgEl('circle', { class: 'runner-halo', r: Math.max(8, scene.R * 0.42) }, runnerGroup);
+    const dot = svgEl('circle', { class: 'runner', r: Math.max(4.5, scene.R * 0.2) }, runnerGroup);
+    return Object.assign(scene, { glow, route, len, halo, dot, runnerGroup });
   };
 
   const moveRunner = (scene, p) => {
@@ -374,118 +333,41 @@
     scene.glow.style.strokeDashoffset = off;
   };
 
-  /* ───────────── Phone (How it works) ───────────── */
-  const initPhone = () => {
-    const phone = $('#phone');
-    const mapSvg = $('#phoneMap');
-    const cardSvg = $('#cardMap');
-    if (!phone || !mapSvg) return;
+  /* ───────────── How it works: the same run in three pictures ─────────────
+     Each one plays once when it comes into view, picking up where the picture before it stopped. */
+  const initSteps = () => {
+    const W = 400, H = 300, S = 0.62, DRAW_MS = 1300, TILE_MS = 28;
+    $$('[data-scene]').forEach((svg) => {
+      const kind = svg.dataset.scene;
+      const scene = makeScene(svg, { W, H, s: S, tx: W / 2 - 409 * S, ty: H / 2 - 445 * S, seed: 3, ink: MAP_INK.paper });
+      const { cells, claim, curve, R } = scene;
+      const [sx, sy] = curve.samples[0];
+      if (kind === 'close') svgEl('circle', { class: 'gate', cx: sx, cy: sy, r: (CLOSE_M / HEX_RADIUS_M) * R }, svg);
+      addRouteLayers(scene);
 
-    const S = 0.82;
-    const scene = makeScene(mapSvg, { W: 368, H: 822, s: S, tx: 184 - 405 * S, ty: 478 - 440 * S, seed: 3 });
-    addRouteLayers(scene, { startMarker: true });
-    const { curve, claim, cells } = scene;
-    const startPt = curve.samples[0];
-    const order = [...claim.claimed].filter((k) => cells.has(k))
-      .map((k) => ({ k, d: Math.hypot(cells.get(k).cx - startPt[0], cells.get(k).cy - startPt[1]) }))
-      .sort((a, b) => a.d - b.d).map((o) => o.k);
+      const [from, to] = { run: [0, 0.6], close: [0.6, (claim.readyP + 1) / 2], own: [1, 1] }[kind];
+      const show = (p) => { setRouteProgress(scene, p); moveRunner(scene, p); };
+      const fromStart = (k) => Math.hypot(cells.get(k).cx - sx, cells.get(k).cy - sy);
+      const won = kind === 'own' ? [...claim.claimed].filter((k) => cells.has(k)).sort((a, b) => fromStart(a) - fromStart(b)) : [];
+      const take = (k) => { const c = cells.get(k); setOwner(scene, c, 'mine', 2); if (!reduceMotion) c.el.classList.add('pop'); };
+      if (kind === 'own') scene.runnerGroup.remove();
 
-    // neighbour hexes so the map doesn't look empty
-    const rnd = rng(5);
-    cells.forEach((c, key) => {
-      if (claim.claimed.has(key)) return;
-      if (((c.cx - 330) / 70) ** 2 + ((c.cy - 330) / 110) ** 2 < 1) { setOwner(scene, c, 'rival', 1 + Math.floor(rnd() * 3)); }
+      if (reduceMotion || !('IntersectionObserver' in window)) { show(to); won.forEach(take); return; }
+      show(from);
+      new IntersectionObserver((entries, obs) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        obs.disconnect();
+        won.forEach((k, i) => setTimeout(() => take(k), 300 + i * TILE_MS));
+        if (from === to) return;
+        const t0 = performance.now();
+        const tick = (now) => {
+          const k = clamp((now - t0) / DRAW_MS, 0, 1);
+          show(from + (to - from) * easeInOut(k));
+          if (k < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }, { threshold: 0.4 }).observe(svg);
     });
-
-    // share-card preview
-    if (cardSvg) {
-      const cs = 0.4, cscene = makeScene(cardSvg, { W: 320, H: 150, s: cs, tx: 160 - 405 * cs, ty: 75 - 440 * cs, basemap: false, labels: false });
-      const bg = svgEl('rect', { width: 320, height: 150, fill: '#0c0c0d' });
-      cardSvg.insertBefore(bg, cardSvg.firstChild);
-      cscene.claim.claimed.forEach((k) => { const c = cscene.cells.get(k); if (c) setOwner(cscene, c, 'mine', 2); });
-      const path = svgEl('path', { class: 'route', d: cscene.curve.d, style: 'stroke-width:2' }, cardSvg);
-      path.setAttribute('opacity', '0.95');
-      const area = claim.claimed.size * HEX_AREA_M2 / 1e6;
-      const out = $('#pAreaOut');
-      if (out) out.textContent = `${area.toFixed(2)} km²`;
-    }
-
-    const refs = {
-      km: $('#pKm'), time: $('#pTime'), hex: $('#pHex'), pill: $('#pPill'), pillText: $('#pPillText'),
-    };
-    const STEP_P = { 1: 0.55, 2: 1, 3: 1 };
-    let current = 0, tween = 0;
-
-    const showNumbers = (p) => {
-      const idx = indexAtProgress(curve, p);
-      refs.km.textContent = (p * RUN_KM).toFixed(2);
-      refs.time.textContent = fmtTime(p * RUN_KM * PACE_S);
-      refs.hex.textContent = String(claim.crossedAt[idx]);
-    };
-
-    const animateTo = (fromP, toP, dur) => {
-      cancelAnimationFrame(tween);
-      if (reduceMotion || dur === 0) { setRouteProgress(scene, toP); moveRunner(scene, toP); showNumbers(toP); return; }
-      const t0 = performance.now();
-      const tick = (now) => {
-        const k = clamp((now - t0) / dur, 0, 1), p = lerp(fromP, toP, easeInOut(k));
-        setRouteProgress(scene, p); moveRunner(scene, p); showNumbers(p);
-        if (k < 1) tween = requestAnimationFrame(tick);
-      };
-      tween = requestAnimationFrame(tick);
-    };
-
-    let shownP = 0;
-    const setStep = (n, instant = false) => {
-      if (n === current) return;
-      current = n;
-      phone.dataset.step = String(n);
-
-      const toP = STEP_P[n];
-      animateTo(shownP, toP, instant ? 0 : 1100);
-      shownP = toP;
-
-      const ready = n >= 2;
-      refs.pill.classList.toggle('is-ready', ready);
-      refs.pillText.textContent = ready ? 'Loop closed — stop to claim territory!' : 'Run back toward your start to close the loop';
-      refs.pill.querySelector('use').setAttribute('href', ready ? '#i-check' : '#i-link');
-
-      // claim ripple on step 3, instant reset when leaving it
-      const showMine = n === 3;
-      order.forEach((k, i) => {
-        const c = cells.get(k);
-        c.el.style.transitionDelay = showMine && !reduceMotion ? `${0.35 + i * 0.018}s` : '0s';
-        if (showMine) setOwner(scene, c, 'mine', 2); else setOwner(scene, c, null, 0);
-      });
-      scene.runnerGroup.style.opacity = n === 3 ? 0 : 1;
-
-      $$('.how__progress span').forEach((el) => el.classList.toggle('is-on', Number(el.dataset.i) === n));
-      $$('.step').forEach((el) => el.classList.toggle('is-active', Number(el.dataset.step) === n));
-    };
-
-    // initial paint (step 1)
-    current = 0; shownP = STEP_P[1];
-    setRouteProgress(scene, STEP_P[1]); moveRunner(scene, STEP_P[1]); showNumbers(STEP_P[1]);
-    setStep(1, true);
-
-    // scroll-driven step selection: the step nearest the focus line wins
-    const steps = $$('.step');
-    let ticking = false;
-    const pick = () => {
-      ticking = false;
-      const narrow = window.matchMedia('(max-width: 960px)').matches;
-      const focusY = innerHeight * (narrow ? 0.74 : 0.5);
-      let best = 1, bestD = Infinity;
-      steps.forEach((el) => {
-        const r = el.getBoundingClientRect();
-        const d = Math.abs((r.top + r.bottom) / 2 - focusY);
-        if (d < bestD) { bestD = d; best = Number(el.dataset.step); }
-      });
-      setStep(best);
-    };
-    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(pick); } }, { passive: true });
-    addEventListener('resize', pick);
-    pick();
   };
 
   /* ───────────── Compete board ───────────── */
@@ -554,6 +436,7 @@
       const tough = rivals.find((h) => h.level >= 3) || rivals[1];
       quick.bounty = 120; tough.bounty = 60;
       hexes.forEach(paint);
+      return quick;
     };
 
     // Roving tabindex: one tab stop for the whole board, arrow keys move between hexes.
@@ -623,7 +506,7 @@
       const h = selected;
       if (!h) {
         sheetEl.innerHTML = `<div class="hs__head">${icon('hex')}<h3>No tile selected</h3></div>
-          <div class="hs__body"><p class="hs__empty">Pick any tile on the board. This panel is the same action sheet the app opens in Compete mode.</p></div>`;
+          <div class="hs__body"><p class="hs__empty">Pick any tile on the board.</p></div>`;
         return;
       }
       const title = !h.owner ? 'Unoccupied tile' : h.owner === 'mine' ? 'Your tile' : h.owner === 'clan' ? 'Clan Night Owls' : 'Tile @mia_runs';
@@ -639,10 +522,10 @@
         if (h.owner === 'mine') {
           const cost = FORTIFY_COST[h.max + 1];
           body += cost
-            ? `<button class="btn btn--primary hs__btn" type="button" id="fortify" ${coins < cost ? 'disabled' : ''}>${icon('shield')}Fortify to level ${h.max + 1} — ${fmt(cost)} coins</button>`
+            ? `<button class="btn btn--outline hs__btn" type="button" id="fortify" ${coins < cost ? 'disabled' : ''}>${icon('shield')}Fortify to level ${h.max + 1} — ${fmt(cost)} coins</button>`
             : `<p class="hs__done">Tile is fully fortified (${MAX_LEVEL}/${MAX_LEVEL})</p>`;
         } else {
-          body += `<button class="btn btn--primary hs__btn" type="button" id="setBounty" ${coins < BOUNTY_STEP ? 'disabled' : ''}>${icon('bounty')}Set bounty · ${BOUNTY_STEP} coins</button>`;
+          body += `<button class="btn btn--outline hs__btn" type="button" id="setBounty" ${coins < BOUNTY_STEP ? 'disabled' : ''}>${icon('bounty')}Set bounty · ${BOUNTY_STEP} coins</button>`;
         }
       }
       sheetEl.innerHTML = `<div class="hs__head">${icon('hex')}<h3>${title}</h3></div><div class="hs__body">${body}</div>`;
@@ -722,10 +605,10 @@
     });
     $('#boardReset').addEventListener('click', () => {
       selected = null; night = false; $('#nightToggle').checked = false; $('#board').classList.remove('is-night');
-      build(); setCoins(START_COINS); say('Board reset. Pick a tile to start.'); sync();
+      setCoins(START_COINS); select(build());
     });
 
-    build(); setCoins(START_COINS); sync();
+    setCoins(START_COINS); select(build());
   };
 
   /* ───────────── Heroes ───────────── */
@@ -760,12 +643,12 @@
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'htile'; b.dataset.slug = h.slug;
       b.style.setProperty('--rc', RARITY[h.rarity].color);
+      b.title = h.name;
       b.setAttribute('aria-pressed', 'false');
       b.setAttribute('aria-label', `${h.name}, ${RARITY[h.rarity].label}`);
       const img = new Image();
       img.alt = ''; img.width = 160; img.height = 160; img.loading = 'lazy'; img.decoding = 'async';
-      const label = document.createElement('span'); label.textContent = h.name;
-      b.append(img, label);
+      b.append(img);
       b.addEventListener('click', () => { current = h; render(true); });
       roster.appendChild(b);
       return { h, b, img };
@@ -782,9 +665,8 @@
       stageImg.src = src(current.slug, tier);
       stageImg.alt = `${current.name}, form ${tier} of 15`;
       $('#stageName').textContent = current.name;
-      $('#stagePl').textContent = `Plate ${pad2(HEROES.indexOf(current) + 1)} / ${HEROES.length}`;
       $('#stageRarity').textContent = r.label;
-      $('#stageUnlock').textContent = `Unlock · ${r.cost} coins`;
+      $('#stageUnlock').textContent = `${r.cost} coins`;
       tierOut.textContent = pad2(tier);
       tierCost.textContent = tier < 15 ? `Next form · ${10 + tier * 2} coins` : 'Fully evolved · form 15';
       slider.value = tier;
@@ -845,12 +727,12 @@
 
   const initReveal = () => {
     if (reduceMotion || !('IntersectionObserver' in window)) return;
-    const targets = $$('.sec-label, .lede, .hint, .rule, .feats li, .spec__cell, .stage, .analytics, .roster-wrap, .arena__main, .hexsheet, .alertcard, .interlude__time, .interlude__sub, .cta__inner > *:not(.cta__title)');
+    const targets = $$('.section .lede, .cta .lede, .hint, .stepcard, .arena__main, .hexsheet, .tactic, .stage, .roster, .prices, .feats li, .analytics, .cta .getapp');
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
     targets.forEach((el) => {
-      const sibs = el.parentElement ? [...el.parentElement.children].filter((c) => c.matches('.spec__cell, .rule, li')) : [];
+      const sibs = el.parentElement ? [...el.parentElement.children].filter((c) => c.matches('li')) : [];
       const i = sibs.indexOf(el);
       if (i > 0) el.style.setProperty('--d', `${Math.min(i, 5) * 0.06}s`);
       el.classList.add('reveal');
@@ -896,7 +778,7 @@
   const initSplit = () => {
     if (reduceMotion || !('IntersectionObserver' in window)) return;
     const hero = $('.hero__title');
-    const heads = $$('.h2, .cta__title, .interlude__line');
+    const heads = $$('.h2, .cta__title');
     [hero, ...heads].filter(Boolean).forEach(splitWords);
     const ready = (document.fonts && document.fonts.ready) || Promise.resolve();
     ready.then(() => requestAnimationFrame(() => hero && hero.classList.add('is-in')));
@@ -906,100 +788,13 @@
     heads.forEach((h) => io.observe(h));
   };
 
-  /* ───────────── Sheet index (vertical tick ruler) ───────────── */
-  /* ───────────── The world behind the story ─────────────
-     The same map, changing with each chapter: your land blooms, a rival moves in and takes the edge,
-     you fortify, a clan joins, and at the end it clears to a single pulsing hex. */
-  const makeWorld = (svg, W, H) => {
-    const R = 66;
-    const g = svgEl('g', { class: 'world' }, svg);
-    const cells = buildLattice(g, W, H, R, 20, 30, 'wx');
-    const rnd = rng(31);
-    const regions = {
-      home: { cx: 430, cy: 600, rx: 270, ry: 230 },
-      rival: { cx: 1000, cy: 480, rx: 300, ry: 250 },
-      clan: { cx: 760, cy: 940, rx: 260, ry: 150 },
-    };
-    const d = (c, r) => Math.max(0, Math.hypot((c.cx - r.cx) / r.rx, (c.cy - r.cy) / r.ry) + (rnd() - 0.5) * 0.22);
-    let callCell = null, best = Infinity;
-    cells.forEach((c) => {
-      c.dh = d(c, regions.home); c.dr = d(c, regions.rival); c.dc = d(c, regions.clan);
-      c.lvl = 2 + Math.floor(rnd() * 4); c.key = '';
-      const dist = Math.hypot(c.cx - 1140, c.cy - 660);   // open ground beside the closing headline
-      if (dist < best) { best = dist; callCell = c; }
-    });
-    const STATES = [
-      /* 0 cover        */ () => null,
-      /* I  departure   */ (c) => (c.dh < 0.62 ? ['mine', 2] : null),
-      /* II rivals      */ (c) => (c.dh < 0.62 ? (c.cx > 520 && c.dh > 0.34 ? ['rival', 1] : ['mine', 2]) : c.dr < 0.8 ? ['rival', c.lvl] : null),
-      /* III arsenal    */ (c) => (c.dh < 0.8 ? ['mine', 3 + (c.lvl % 3)] : c.dr < 0.72 && c.dr > 0.5 ? ['rival', c.lvl] : null),
-      /* IV companion   */ (c) => (c.dh < 0.95 ? ['mine', 3 + (c.lvl % 4)] : c.dc < 0.8 ? ['clan', c.lvl] : c.dr < 0.55 ? ['rival', c.lvl] : null),
-      /* V quiet road   */ (c) => (c.dh < 0.95 ? ['mine', 3 + (c.lvl % 4)] : c.dc < 0.8 ? ['clan', c.lvl] : null),
-      /* VI the call    */ () => null,
-    ];
-    return {
-      apply(ch) {
-        const f = STATES[ch] || STATES[0];
-        cells.forEach((c) => {
-          const st = f(c), key = st ? st[0] + st[1] : '';
-          if (key === c.key) return;
-          const prev = c.key; c.key = key;
-          c.el.style.transitionDelay = `${Math.round((st ? c.dh : c.dr) * 480)}ms`;   // growth ripples outward
-          c.el.classList.remove('is-mine', 'is-rival', 'is-clan');
-          if (st) { c.el.classList.add(`is-${st[0]}`); c.el.style.setProperty('--fo', (0.18 + 0.7 * ((st[1] - 1) / 9)).toFixed(3)); }
-          else if (prev) c.el.style.removeProperty('--fo');
-        });
-        if (callCell) callCell.el.classList.toggle('is-call', ch === 6);
-      },
-    };
-  };
-
-  /* ───────────── Story: chapters drive the world, the sky and the companion ───────────── */
-  const CHAPTER_IDS = ['top', 'how', 'compete', 'manual', 'heroes', 'tracker', 'early-access'];
-  const initStory = (world) => {
-    const links = $$('#sheetnav a');
-    const body = document.body;
-    const setChapter = (idx) => {
-      if (body.dataset.chapter === String(idx)) return;
-      body.dataset.chapter = String(idx);
-      links.forEach((l, i) => l.classList.toggle('is-on', i === idx));
-      if (world) world.apply(idx);
-    };
-    setChapter(0);
-
-    // the companion: a Phoenix that grows through its 15 forms as you read
-    const comp = $('#compImg'), compForm = $('#compForm');
-    let tier = 0, ticking = false;
-    const grow = () => {
-      ticking = false;
-      const how = document.getElementById('how');
-      if (!how || !comp) return;
-      const from = how.getBoundingClientRect().top + scrollY - innerHeight * 0.5;
-      const to = document.documentElement.scrollHeight - innerHeight;
-      const next = 1 + Math.round(clamp((scrollY - from) / Math.max(1, to - from), 0, 1) * 14);
-      if (next === tier) return;
-      tier = next;
-      comp.src = `assets/heroes/phoenix/tier-${pad2(next)}.png`;
-      compForm.textContent = `${pad2(next)} / 15`;
-      comp.classList.remove('bump'); void comp.offsetWidth; comp.classList.add('bump');
-    };
-    if (comp) { addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(grow); } }, { passive: true }); grow(); }
-
-    if (!('IntersectionObserver' in window)) return;
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) setChapter(CHAPTER_IDS.indexOf(e.target.id)); });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    CHAPTER_IDS.forEach((id) => { const s = document.getElementById(id); if (s) io.observe(s); });
-  };
-
   /* ───────────── Page backdrop: fixed contour map with a slow drift ───────────── */
   const initContours = () => {
     const host = $('#contours');
-    if (!host) return null;
+    if (!host) return;
     const W = 1440, H = 1100;
     const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid slice' }, host);
-    drawContours(svg, W, H, { seed: 77, cell: 16, levels: 24, color: 'rgba(234, 234, 236,0.04)', indexColor: 'rgba(234, 234, 236,0.085)', labelColor: 'rgba(234, 234, 236,0.34)', knock: '#0a0a0a', width: 0.9, indexWidth: 1.1, knockWidth: 3 });
-    const world = makeWorld(svg, W, H);
+    drawContours(svg, W, H, { seed: 77, cell: 16, levels: 24, color: 'rgba(234, 234, 236,0.04)', indexColor: 'rgba(234, 234, 236,0.085)', width: 0.9, indexWidth: 1.1 });
     if (!reduceMotion) {
       let ticking = false;
       const drift = () => {
@@ -1010,7 +805,6 @@
       addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(drift); } }, { passive: true });
       drift();
     }
-    return world;
   };
 
   /* ───────────── Boot ───────────── */
@@ -1023,10 +817,9 @@
       svgEl('feGaussianBlur', { stdDeviation: 6 }, f);
     }
     initHeader();
-    const world = initContours();
+    initContours();
     initSplit();
-    initStory(world);
-    initPhone();
+    initSteps();
     initBoard();
     initHeroes();
     initHeat();
