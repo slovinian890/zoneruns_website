@@ -13,7 +13,7 @@
   // The QR codes (assets/qr-ios.svg, assets/qr-android.svg) are drawn from these URLs: redraw them when a URL changes.
   const STORE_LINKS = {
     ios: 'https://testflight.apple.com/join/kqBagd6u',
-    android: 'https://expo.dev/accounts/filip90/projects/Runner/builds/4c8745ba-18cb-4125-be3e-936114dafa60',
+    android: 'https://expo.dev/accounts/filip90/projects/Runner/builds/8c68145c-6cf1-4d4a-977d-25c2ae39ac75',
   };
 
   const SQ3 = Math.sqrt(3);
